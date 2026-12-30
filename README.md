@@ -1,5 +1,5 @@
 # simulazioni-fg2
-Esperimenti virtuali per il corso di Fisica Generale II (1° Modulo)
+Esperimenti virtuali per il corso di Fisica Generale II (1° Modulo). 
 Raccolta di **9 simulazioni interattive standalone** in HTML5/JavaScript (Canvas 2D e WebGL), pensate per la didattica e l'esplorazione visiva di elettromagnetismo, fenomeni geofisici, acceleratori di particelle e fisica nucleare.
 
 ## Struttura del repository
