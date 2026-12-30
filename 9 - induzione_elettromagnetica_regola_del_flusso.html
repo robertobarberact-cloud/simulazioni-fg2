@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Induzione Elettromagnetica &amp; Regola del Flusso (Faraday–Neumann–Lenz)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            lab: {
+              bg: '#f8fafc',
+              card: '#ffffff',
+              subtle: '#f1f5f9',
+              border: '#e2e8f0',
+              ink: '#0f172a',
+              muted: '#475569',
+              accent: '#0284c7',
+              accentSoft: '#e0f2fe',
+              emerald: '#059669',
+              amber: '#d97706',
+              rose: '#e11d48',
+              violet: '#7c3aed',
+            },
+          },
+          boxShadow: {
+            card: '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.06)',
+            soft: '0 1px 2px 0 rgba(15, 23, 42, 0.05)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    canvas.sim-canvas {
+      display: block;
+      width: 100%;
+      touch-action: none;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(2, 132, 199, 0.45);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #0369a1;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(2, 132, 199, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-lab-bg text-lab-ink">
+
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-lab-border">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 9c0-2.2 1.8-4 4-4s4 1.8 4 4-1.8 4-4 4" stroke-linecap="round" />
+            <path d="M12 9c0-2.2 1.8-4 4-4s4 1.8 4 4-1.8 4-4 4" stroke-linecap="round" />
+            <path d="M4 15c0-2.2 1.8-4 4-4s4 1.8 4 4-1.8 4-4 4" stroke-linecap="round" />
+            <path d="M12 15c0-2.2 1.8-4 4-4s4 1.8 4 4-1.8 4-4 4" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+              Induzione Elettromagnetica &amp; Regola del Flusso
+            </h1>
+            <span class="text-[11px] font-mono-num font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
+              Faraday–Neumann–Lenz
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 truncate">
+            Laboratorio interattivo di fisica: <span class="font-mono-num text-slate-700">Φ_B = N·B·A·cos(θ)</span> e <span class="font-mono-num text-slate-700">ε_ind = -dΦ_B / dt</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btnPlayPause"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white shadow-soft transition cursor-pointer"
+          aria-label="Avvia o metti in pausa la simulazione"
+        >
+          <span id="playPauseIcon">⏸</span>
+          <span id="playPauseLabel">Pausa</span>
+        </button>
+
+        <button
+          id="btnReset"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 border border-slate-300 shadow-soft transition cursor-pointer"
+          aria-label="Reimposta la simulazione"
+        >
+          <span>↺</span>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-slate-50/90 border-t border-slate-200/80">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
+        <button
+          type="button"
+          data-mode="ring"
+          class="mode-tab active-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer bg-white text-sky-700 border border-sky-300 shadow-soft"
+        >
+          <span class="w-5 h-5 rounded-full bg-sky-600 text-white text-[11px] font-mono-num flex items-center justify-center">1</span>
+          <span>Anello di Ferro di Faraday (1831)</span>
+        </button>
+
+        <button
+          type="button"
+          data-mode="magnet"
+          class="mode-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-slate-600 hover:text-slate-900 hover:bg-white/70 border border-transparent"
+        >
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-mono-num flex items-center justify-center">2</span>
+          <span>Magnete in Movimento &amp; Bobina</span>
+        </button>
+
+        <button
+          type="button"
+          data-mode="coil"
+          class="mode-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-slate-600 hover:text-slate-900 hover:bg-white/70 border border-transparent"
+        >
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-mono-num flex items-center justify-center">3</span>
+          <span>Spira Rotante / Flusso Variabile (Regola del Flusso)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="statusBanner" class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3 hidden">
+    <div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2 text-xs text-amber-900 flex items-center justify-between gap-2">
+      <span id="statusBannerText"></span>
+      <button id="btnDismissBanner" type="button" class="text-amber-700 hover:text-amber-950 font-semibold px-2 py-0.5 rounded cursor-pointer">Chiudi</button>
+    </div>
+  </div>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <div class="xl:col-span-7 space-y-5 min-w-0">
+        <section class="bg-white rounded-2xl border border-lab-border shadow-card overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="experimentTitle" class="text-sm sm:text-base font-bold text-slate-900">
+                Esperimento dell'Anello di Ferro di Faraday (1831)
+              </h2>
+              <p id="experimentSubtitle" class="text-xs text-slate-500">
+                La corrente indotta compare solo durante la variazione del flusso magnetico nel nucleo di ferro dolce.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="lenzBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                <span id="lenzDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                <span id="lenzBadgeText">Lenz: flusso costante</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="relative bg-gradient-to-b from-slate-50/70 to-white p-2 sm:p-3">
+            <canvas id="sceneCanvas" class="sim-canvas rounded-xl border border-slate-200/80 bg-white" style="height: 370px;"></canvas>
+          </div>
+
+          <div id="contextToolbar" class="px-4 sm:px-5 py-3 bg-slate-50/80 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3"></div>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-lab-border shadow-card overflow-hidden">
+          <div class="px-4 sm:px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Andamento Temporale in Tempo Reale</h3>
+              <p class="text-xs text-slate-500">Confronto tra flusso magnetico concatenato <span class="font-mono-num">Φ_B(t)</span> e f.e.m. indotta <span class="font-mono-num">ε_ind(t) = -dΦ_B/dt</span></p>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-medium">
+              <span class="inline-flex items-center gap-1.5 text-sky-700">
+                <span class="w-3 h-0.5 bg-sky-600 inline-block rounded"></span>
+                <span class="font-mono-num">Φ_B(t) [Wb]</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-rose-600">
+                <span class="w-3 h-0.5 bg-rose-600 inline-block rounded"></span>
+                <span class="font-mono-num">ε_ind(t) [V]</span>
+              </span>
+            </div>
+          </div>
+          <div class="p-2 sm:p-3 bg-white">
+            <canvas id="graphCanvas" class="sim-canvas rounded-xl border border-slate-200/80 bg-slate-50/40" style="height: 235px;"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <div class="xl:col-span-5 space-y-5 min-w-0">
+        <section class="bg-white rounded-2xl border border-lab-border shadow-card p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Telemetria Matematica in Tempo Reale</h3>
+            <span class="text-[11px] font-mono-num text-slate-400">SI units</span>
+          </div>
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-3.5 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <span>Regola del Flusso (Faraday–Neumann–Lenz)</span>
+              <span id="fluxTrendLabel" class="font-mono-num font-semibold text-sky-700">dΦ_B/dt ≈ 0.000 Wb/s</span>
+            </div>
+            <div class="font-mono-num text-xs sm:text-sm font-semibold text-slate-900 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>Φ_B =</span>
+              <span id="formulaFlux" class="text-sky-700">0.0000 Wb</span>
+              <span class="text-slate-300">|</span>
+              <span>ε_ind =</span>
+              <span id="formulaEmf" class="text-rose-600">+0.000 V</span>
+              <span class="text-slate-300">|</span>
+              <span>I_ind =</span>
+              <span id="formulaCurrent" class="text-emerald-700">+0.000 A</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl border border-sky-100 bg-sky-50/50 p-3">
+              <div class="text-[11px] font-medium text-sky-800">Flusso Magnetico Φ_B</div>
+              <div id="readoutFlux" class="mt-0.5 text-lg font-bold font-mono-num text-sky-950">0.0000 Wb</div>
+              <div id="readoutFluxSub" class="text-[11px] text-sky-700/80 font-mono-num">N·B·A·cos(θ)</div>
+            </div>
+
+            <div class="rounded-xl border border-rose-100 bg-rose-50/50 p-3">
+              <div class="text-[11px] font-medium text-rose-800">f.e.m. Indotta ε_ind</div>
+              <div id="readoutEmf" class="mt-0.5 text-lg font-bold font-mono-num text-rose-950">+0.000 V</div>
+              <div id="readoutEmfSub" class="text-[11px] text-rose-700/80 font-mono-num">-dΦ_B / dt</div>
+            </div>
+
+            <div class="rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
+              <div class="text-[11px] font-medium text-emerald-800">Corrente Indotta I_ind</div>
+              <div id="readoutCurrent" class="mt-0.5 text-lg font-bold font-mono-num text-emerald-950">+0.000 A</div>
+              <div id="readoutCurrentSub" class="text-[11px] text-emerald-700/80 font-mono-num">ε_ind / R</div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+              <div class="text-[11px] font-medium text-slate-600">Derivata dΦ_B / dt</div>
+              <div id="readoutRate" class="mt-0.5 text-lg font-bold font-mono-num text-slate-900">+0.000 Wb/s</div>
+              <div id="readoutRateSub" class="text-[11px] text-slate-500 font-mono-num">Velocità di variazione</div>
+            </div>
+          </div>
+
+          <div id="lenzExplanationBox" class="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
+            <span class="font-semibold text-slate-900">Interpretazione fisica:</span>
+            <span id="lenzExplanationText">
+              Quando il flusso magnetico è costante (dΦ_B/dt = 0), la f.e.m. indotta è nulla e non circola corrente indotta.
+            </span>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-lab-border shadow-card p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Parametri Fisici &amp; Controlli</h3>
+            <span id="modeParamHint" class="text-[11px] font-medium text-slate-500">Regola grandezze e circuito</span>
+          </div>
+
+          <div class="space-y-3.5">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <label for="sliderN" class="font-semibold text-slate-700">Numero di spire <span class="font-mono-num text-slate-500">(N)</span></label>
+                <span id="valN" class="font-mono-num font-bold text-sky-700">20 spire</span>
+              </div>
+              <input id="sliderN" type="range" min="1" max="60" step="1" value="20" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <label for="sliderR" class="font-semibold text-slate-700">Resistenza circuito <span class="font-mono-num text-slate-500">(R)</span></label>
+                <span id="valR" class="font-mono-num font-bold text-sky-700">4.0 Ω</span>
+              </div>
+              <input id="sliderR" type="range" min="1" max="20" step="0.5" value="4" class="w-full" />
+            </div>
+
+            <div id="paramsRing" class="space-y-3.5 pt-2 border-t border-slate-100">
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label for="sliderPrimaryI" class="font-semibold text-slate-700">Corrente primaria a regime <span class="font-mono-num text-slate-500">(I₁,max)</span></label>
+                  <span id="valPrimaryI" class="font-mono-num font-bold text-amber-700">3.0 A</span>
+                </div>
+                <input id="sliderPrimaryI" type="range" min="0.5" max="6.0" step="0.5" value="3.0" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label for="sliderCoreArea" class="font-semibold text-slate-700">Sezione utile anello <span class="font-mono-num text-slate-500">(A)</span></label>
+                  <span id="valCoreArea" class="font-mono-num font-bold text-sky-700">0.040 m²</span>
+                </div>
+                <input id="sliderCoreArea" type="range" min="0.01" max="0.10" step="0.005" value="0.04" class="w-full" />
+              </div>
+            </div>
+
+            <div id="paramsMagnet" class="space-y-3.5 pt-2 border-t border-slate-100 hidden">
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label for="sliderMagnetPos" class="font-semibold text-slate-700">Posizione magnete <span class="font-mono-num text-slate-500">(x)</span></label>
+                  <span id="valMagnetPos" class="font-mono-num font-bold text-sky-700">-120 mm</span>
+                </div>
+                <input id="sliderMagnetPos" type="range" min="-200" max="200" step="2" value="-120" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label for="sliderMagnetB" class="font-semibold text-slate-700">Intensità campo magnete <span class="font-mono-num text-slate-500">(B₀)</span></label>
+                  <span id="valMagnetB" class="font-mono-num font-bold text-sky-700">0.80 T</span>
+                </div>
+                <input id="sliderMagnetB" type="range" min="0.2" max="1.5" step="0.05" value="0.80" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label for="sliderCoilArea" class="font-semibold text-slate-700">Area sezione bobina <span class="font-mono-num text-slate-500">(A)</span></label>
+                  <span id="valCoilArea" class="font-mono-num font-bold text-sky-700">0.030 m²</span>
+                </div>
+                <input id="sliderCoilArea" type="range" min="0.01" max="0.08" step="0.005" value="0.03" class="w-full" />
+              </div>
+            </div>
+
+            <div id="paramsCoil" class="space-y-3.5 pt-2 border-t border-slate-100 hidden">
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label for="sliderB" class="font-semibold text-slate-700">Campo magnetico <span class="font-mono-num text-slate-500">(B)</span></label>
+                  <span id="valB" class="font-mono-num font-bold text-sky-700">0.60 T</span>
+                </div>
+                <input id="sliderB" type="range" min="0.0" max="1.5" step="0.05" value="0.60" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label for="sliderA" class="font-semibold text-slate-700">Area della spira <span class="font-mono-num text-slate-500">(A)</span></label>
+                  <span id="valA" class="font-mono-num font-bold text-sky-700">0.050 m²</span>
+                </div>
+                <input id="sliderA" type="range" min="0.01" max="0.12" step="0.005" value="0.05" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label for="sliderTheta" class="font-semibold text-slate-700">Angolo normale/campo <span class="font-mono-num text-slate-500">(θ)</span></label>
+                  <span id="valTheta" class="font-mono-num font-bold text-sky-700">0°</span>
+                </div>
+                <input id="sliderTheta" type="range" min="-180" max="180" step="1" value="0" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <label for="sliderOmega" class="font-semibold text-slate-700">Velocità angolare <span class="font-mono-num text-slate-500">(ω)</span></label>
+                  <span id="valOmega" class="font-mono-num font-bold text-violet-700">2.0 rad/s</span>
+                </div>
+                <input id="sliderOmega" type="range" min="0" max="8" step="0.2" value="2.0" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="bg-white rounded-2xl border border-lab-border shadow-card p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <span class="text-[11px] font-mono-num font-semibold uppercase tracking-wider text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full">
+            Approfondimento Teorico
+          </span>
+          <h2 class="mt-2 text-lg sm:text-xl font-bold text-slate-900">
+            La "Regola del Flusso" e la Legge di Faraday–Neumann–Lenz
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            Come la variazione temporale del flusso magnetico concatenato genera una forza elettromotrice indotta.
+          </p>
+        </div>
+
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+          <button
+            id="btnNoteFlux"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-soft cursor-pointer transition"
+          >
+            Regola del Flusso
+          </button>
+          <button
+            id="btnNoteLorentz"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition"
+          >
+            Sfumatura: Flusso vs Lorentz
+          </button>
+        </div>
+      </div>
+
+      <div id="theoryFluxView" class="space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-4 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wide text-sky-700">1. Flusso magnetico concatenato</div>
+            <div class="font-mono-num text-base sm:text-lg font-bold text-slate-900 bg-white px-3 py-2 rounded-lg border border-slate-200/80">
+              Φ_B = N · B · A · cos(θ) &nbsp;&nbsp;[Wb = T·m²]
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Misura quante linee di campo magnetico <span class="font-mono-num text-slate-800">B</span> attraversano complessivamente <span class="font-mono-num text-slate-800">N</span> spire di area <span class="font-mono-num text-slate-800">A</span>. L'angolo <span class="font-mono-num text-slate-800">θ</span> è compreso tra il vettore campo <span class="font-mono-num text-slate-800">B</span> e la normale <span class="font-mono-num text-slate-800">n̂</span> alla superficie della spira.
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-4 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wide text-rose-600">2. Legge di Faraday–Neumann–Lenz</div>
+            <div class="font-mono-num text-base sm:text-lg font-bold text-slate-900 bg-white px-3 py-2 rounded-lg border border-slate-200/80">
+              ε_ind = -N · (dΦ_B / dt) &nbsp;&nbsp;[Volt, V]
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              La f.e.m. indotta è proporzionale alla rapidità di variazione del flusso concatenato nel tempo. Il segno meno esprime la <span class="font-semibold text-slate-800">legge di Lenz</span>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div id="theoryLorentzView" class="hidden space-y-4">
+        <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-4 space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wide text-amber-900">
+            Nota avanzata: Regola del flusso vs Forza magnetica di Lorentz
+          </div>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+            La regola del flusso sintetizza i casi ordinari di induzione, mentre la forza di Lorentz <span class="font-mono-num">F = q(v × B)</span> spiega direttamente l'azione sui portatori in moto.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const MODE_META = {
+      ring: {
+        title: "Esperimento dell'Anello di Ferro di Faraday (1831)",
+        subtitle: "La corrente indotta compare solo durante la variazione del flusso magnetico nel nucleo di ferro dolce.",
+        hint: "Regola grandezze e circuito primario",
+      },
+      magnet: {
+        title: "Magnete in Movimento & Bobina",
+        subtitle: "Trascina il magnete sul canvas o usa lo slider per variare il flusso concatenato.",
+        hint: "Trascina il magnete o attiva l'oscillazione",
+      },
+      coil: {
+        title: "Spira Rotante / Flusso Variabile (Regola del Flusso)",
+        subtitle: "La rotazione cambia cos(θ) nel tempo, generando una f.e.m. alternata ε_ind = -dΦ_B/dt.",
+        hint: "Controlla B, A, θ e velocità angolare ω",
+      },
+    };
+
+    const state = {
+      mode: 'ring',
+      running: true,
+      simTime: 0,
+      N: 20,
+      R: 4.0,
+      switchClosed: false,
+      primaryCurrent: 0.0,
+      primaryIMax: 3.0,
+      coreArea: 0.04,
+      pulseTimer: 0,
+      pulsePhase: 'idle',
+      magnetX: -120,
+      magnetVX: 0,
+      magnetB0: 0.80,
+      coilArea: 0.03,
+      oscillating: false,
+      oscPhase: 0,
+      draggingMagnet: false,
+      B: 0.60,
+      A: 0.05,
+      thetaDeg: 0,
+      omega: 2.0,
+      autoRotate: true,
+      flux: 0,
+      prevFlux: 0,
+      dFluxDt: 0,
+      dFluxDtFiltered: 0,
+      emf: 0,
+      inducedI: 0,
+      history: [],
+      maxHistorySec: 8.0,
+    };
+
+    const sceneCanvas = document.getElementById('sceneCanvas');
+    const graphCanvas = document.getElementById('graphCanvas');
+    const sceneCtx = sceneCanvas.getContext('2d');
+    const graphCtx = graphCanvas.getContext('2d');
+
+    function computeFlux(dt) {
+      const { mode, N } = state;
+      if (mode === 'ring') {
+        const targetI = state.switchClosed ? state.primaryIMax : 0.0;
+        const tau = 0.14;
+        const alpha = 1 - Math.exp(-Math.max(dt, 0.001) / tau);
+        state.primaryCurrent += (targetI - state.primaryCurrent) * alpha;
+        if (Math.abs(state.primaryCurrent - targetI) < 1e-4) {
+          state.primaryCurrent = targetI;
+        }
+        const kCore = 0.22;
+        return N * (kCore * state.primaryCurrent) * state.coreArea;
+      }
+      if (mode === 'magnet') {
+        const x = state.magnetX;
+        const widthMm = 95.0;
+        const profile = 1.0 / (1.0 + Math.pow(x / widthMm, 2));
+        return N * (state.magnetB0 * profile) * state.coilArea;
+      }
+      const thetaRad = (state.thetaDeg * Math.PI) / 180;
+      return N * state.B * state.A * Math.cos(thetaRad);
+    }
+
+    function stepPhysics(dt) {
+      const safeDt = Math.min(Math.max(dt, 0.0005), 0.05);
+      state.simTime += safeDt;
+
+      if (state.mode === 'ring' && state.pulsePhase !== 'idle') {
+        state.pulseTimer += safeDt;
+        if (state.pulsePhase === 'closing' && state.pulseTimer >= 0.05) {
+          state.switchClosed = true;
+          setRingSwitchUI();
+          state.pulsePhase = 'holding';
+          state.pulseTimer = 0;
+        } else if (state.pulsePhase === 'holding' && state.pulseTimer >= 0.95) {
+          state.switchClosed = false;
+          setRingSwitchUI();
+          state.pulsePhase = 'opening';
+          state.pulseTimer = 0;
+        } else if (state.pulsePhase === 'opening' && state.pulseTimer >= 0.05) {
+          state.pulsePhase = 'idle';
+          state.pulseTimer = 0;
+        }
+      }
+
+      if (state.mode === 'magnet' && state.oscillating && !state.draggingMagnet) {
+        const ampMm = 155;
+        const omegaOsc = 2 * Math.PI * 0.65;
+        const prevX = state.magnetX;
+        state.oscPhase += omegaOsc * safeDt;
+        state.magnetX = ampMm * Math.sin(state.oscPhase);
+        state.magnetVX = (state.magnetX - prevX) / safeDt;
+        syncMagnetSliderUI();
+      } else if (state.mode === 'magnet' && !state.draggingMagnet) {
+        state.magnetVX *= Math.pow(0.02, safeDt);
+        if (Math.abs(state.magnetVX) < 0.2) state.magnetVX = 0;
+      }
+
+      if (state.mode === 'coil' && state.autoRotate && state.omega !== 0) {
+        const degDelta = ((state.omega * safeDt) * 180) / Math.PI;
+        let nextDeg = state.thetaDeg + degDelta;
+        if (nextDeg > 180) nextDeg -= 360;
+        if (nextDeg < -180) nextDeg += 360;
+        state.thetaDeg = nextDeg;
+        syncThetaSliderUI();
+      }
+
+      const newFlux = computeFlux(safeDt);
+
+      let rawRate;
+      if (state.mode === 'coil' && state.autoRotate && state.omega !== 0) {
+        const thetaRad = (state.thetaDeg * Math.PI) / 180;
+        rawRate = -state.N * state.B * state.A * state.omega * Math.sin(thetaRad);
+      } else {
+        rawRate = (newFlux - state.prevFlux) / safeDt;
+      }
+
+      const emaAlpha = 1 - Math.exp(-safeDt * 22);
+      state.dFluxDtFiltered += emaAlpha * (rawRate - state.dFluxDtFiltered);
+      state.dFluxDt = state.dFluxDtFiltered;
+
+      state.flux = newFlux;
+      state.prevFlux = newFlux;
+
+      state.emf = -state.dFluxDt;
+      state.inducedI = state.emf / Math.max(state.R, 0.1);
+
+      state.history.push({ t: state.simTime, flux: state.flux, emf: state.emf });
+      const cutoff = state.simTime - state.maxHistorySec - 0.5;
+      while (state.history.length > 0 && state.history[0].t < cutoff) {
+        state.history.shift();
+      }
+    }
+
+    function resizeCanvasToDisplaySize(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.max(300, rect.width || canvas.clientWidth || 600);
+      const cssH = Math.max(150, rect.height || canvas.clientHeight || 240);
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      return { width: canvas.width, height: canvas.height, dpr, cssW, cssH };
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2.5, headLen = 9) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGalvanometer(ctx, cx, cy, radius, currentVal, maxScaleVal, label) {
+      ctx.save();
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      const norm = Math.max(-1, Math.min(1, currentVal / Math.max(maxScaleVal, 0.05)));
+      const needleAngle = -Math.PI / 2 + norm * (Math.PI * 0.42);
+      ctx.strokeStyle = Math.abs(norm) > 0.04 ? '#e11d48' : '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + radius * 0.14);
+      ctx.lineTo(cx + Math.cos(needleAngle) * radius * 0.76, cy + Math.sin(needleAngle) * radius * 0.76);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#475569';
+      ctx.font = `700 ${Math.max(10, Math.round(radius * 0.34))}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(label || 'G', cx, cy + radius * 0.66);
+      ctx.restore();
+    }
+
+    function drawLampIndicator(ctx, x, y, r, absCurrent) {
+      const intensity = Math.min(1, Math.abs(absCurrent) / 1.2);
+      ctx.save();
+      ctx.fillStyle = intensity > 0.05 ? '#facc15' : '#f1f5f9';
+      ctx.strokeStyle = intensity > 0.05 ? '#d97706' : '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawArcCoilWindings(ctx, cx, cy, midR, ringThick, startAngle, endAngle, turns, color, dpr, activeStrength) {
+      ctx.save();
+      const span = endAngle - startAngle;
+      for (let i = 0; i < turns; i++) {
+        const t = turns === 1 ? 0.5 : i / (turns - 1);
+        const angle = startAngle + t * span;
+        const nx = Math.cos(angle);
+        const ny = Math.sin(angle);
+        const tx = -ny;
+        const ty = nx;
+
+        const rIn = midR - ringThick * 0.74;
+        const rOut = midR + ringThick * 0.74;
+        const halfW = Math.max(2.8 * dpr, ringThick * 0.22);
+
+        const p1x = cx + nx * rIn - tx * halfW;
+        const p1y = cy + ny * rIn - ty * halfW;
+        const p2x = cx + nx * rOut - tx * halfW;
+        const p2y = cy + ny * rOut - ty * halfW;
+        const p3x = cx + nx * rOut + tx * halfW;
+        const p3y = cy + ny * rOut + ty * halfW;
+        const p4x = cx + nx * rIn + tx * halfW;
+        const p4y = cy + ny * rIn + ty * halfW;
+
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.1 * dpr;
+
+        ctx.beginPath();
+        ctx.moveTo(p1x, p1y);
+        ctx.lineTo(p2x, p2y);
+        ctx.lineTo(p3x, p3y);
+        ctx.lineTo(p4x, p4y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        if (activeStrength > 0.08) {
+          ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.7, activeStrength * 0.7)})`;
+          ctx.lineWidth = 1.2 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(cx + nx * rIn, cy + ny * rIn);
+          ctx.lineTo(cx + nx * rOut, cy + ny * rOut);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawRingExperiment(ctx, w, h, dpr) {
+      const cx = w * 0.46, cy = h * 0.48;
+      const outerR = Math.min(w * 0.20, h * 0.30);
+      const innerR = outerR * 0.64;
+      const midR = (outerR + innerR) / 2;
+      const ringThick = outerR - innerR;
+
+      ctx.save();
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = ringThick + 2.2 * dpr;
+      ctx.beginPath(); ctx.arc(cx, cy, midR, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = ringThick;
+      ctx.beginPath(); ctx.arc(cx, cy, midR, 0, Math.PI * 2); ctx.stroke();
+
+      const iNorm = Math.min(1, state.primaryCurrent / Math.max(state.primaryIMax, 0.5));
+      if (iNorm > 0.02) {
+        ctx.strokeStyle = `rgba(2, 132, 199, ${0.28 + 0.72 * iNorm})`;
+        ctx.setLineDash([7 * dpr, 6 * dpr]); ctx.lineWidth = 2.2 * dpr;
+        ctx.beginPath(); ctx.arc(cx, cy, midR, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      const priTurns = Math.min(12, Math.max(5, Math.round(state.N / 5)));
+      drawArcCoilWindings(
+        ctx, cx, cy, midR, ringThick,
+        Math.PI * 0.72, Math.PI * 1.28,
+        priTurns, '#d97706', dpr, iNorm
+      );
+
+      const secTurns = Math.min(12, Math.max(5, Math.round(state.N / 5)));
+      const indNorm = Math.min(1, Math.abs(state.inducedI) / 1.2);
+      drawArcCoilWindings(
+        ctx, cx, cy, midR, ringThick,
+        -Math.PI * 0.28, Math.PI * 0.28,
+        secTurns, '#0d9488', dpr, indNorm
+      );
+
+      const leftX = Math.max(36 * dpr, cx - outerR - 95 * dpr);
+      const topWireY = cy - midR * 0.65, botWireY = cy + midR * 0.65;
+      const priAnchorX = cx - Math.cos(Math.PI * 0.28) * (outerR + 2 * dpr);
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.4 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(priAnchorX, topWireY); ctx.lineTo(leftX, topWireY); ctx.lineTo(leftX, botWireY); ctx.lineTo(priAnchorX, botWireY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#92400e';
+      ctx.font = `700 ${Math.round(11 * dpr)}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Primario (N)', cx - outerR - 22 * dpr, topWireY - 10 * dpr);
+
+      const rightX = Math.min(w - 42 * dpr, cx + outerR + 95 * dpr);
+      const secAnchorX = cx + Math.cos(Math.PI * 0.28) * (outerR + 2 * dpr);
+      ctx.strokeStyle = '#0d9488'; ctx.lineWidth = 2.4 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(secAnchorX, topWireY); ctx.lineTo(rightX, topWireY); ctx.lineTo(rightX, botWireY); ctx.lineTo(secAnchorX, botWireY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#115e59';
+      ctx.fillText('Secondario (N)', cx + outerR + 24 * dpr, topWireY - 10 * dpr);
+
+      drawGalvanometer(ctx, rightX, cy - 16 * dpr, Math.min(26 * dpr, w * 0.042), state.inducedI, 1.5, 'G');
+      drawLampIndicator(ctx, rightX, cy + 44 * dpr, 11 * dpr, state.inducedI);
+      ctx.restore();
+    }
+
+    function drawMagnetExperiment(ctx, w, h, dpr) {
+      const coilX = w * 0.56, coilY = h * 0.48;
+      const coilW = Math.min(115 * dpr, w * 0.18), coilH = Math.min(110 * dpr, h * 0.34);
+      const scaleMmToPx = Math.min(w * 0.00145, 0.95) * dpr;
+      const magCenterX = coilX + state.magnetX * scaleMmToPx;
+      const magW = 92 * dpr, magH = 34 * dpr;
+
+      ctx.save();
+      ctx.strokeStyle = '#cbd5e1'; ctx.setLineDash([5 * dpr, 5 * dpr]); ctx.lineWidth = 2 * dpr;
+      ctx.beginPath(); ctx.moveTo(24 * dpr, coilY); ctx.lineTo(w - 24 * dpr, coilY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#2563eb'; ctx.fillRect(magCenterX - magW / 2, coilY - magH / 2, magW / 2, magH);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(magCenterX, coilY - magH / 2, magW / 2, magH);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6 * dpr;
+      ctx.strokeRect(magCenterX - magW / 2, coilY - magH / 2, magW, magH);
+
+      ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(13 * dpr)}px Inter, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('S', magCenterX - magW * 0.25, coilY);
+      ctx.fillText('N', magCenterX + magW * 0.25, coilY);
+
+      ctx.strokeStyle = '#0369a1'; ctx.lineWidth = 3 * dpr;
+      const turns = Math.min(10, Math.max(4, Math.round(state.N / 6)));
+      const stepX = coilW / turns, startX = coilX - coilW / 2;
+      for (let i = 0; i < turns; i++) {
+        ctx.beginPath();
+        ctx.ellipse(startX + (i + 0.5) * stepX, coilY, stepX * 0.45, coilH * 0.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      drawGalvanometer(ctx, coilX, Math.min(h - 38 * dpr, coilY + coilH * 0.5 + 42 * dpr), 21 * dpr, state.inducedI, 1.5, 'G');
+      ctx.restore();
+    }
+
+    function drawRotatingCoilExperiment(ctx, w, h, dpr) {
+      const cx = w * 0.44, cy = h * 0.50, radius = Math.min(w * 0.16, h * 0.28);
+      const thetaRad = (state.thetaDeg * Math.PI) / 180;
+      const apparentHalfWidth = Math.max(3 * dpr, Math.abs(Math.sin(thetaRad)) * radius);
+
+      ctx.save();
+      if (Math.abs(state.B) > 0.01) {
+        ctx.strokeStyle = 'rgba(2, 132, 199, 0.55)'; ctx.lineWidth = 1.8 * dpr;
+        for (let i = 0; i < 5; i++) {
+          const ly = cy - radius * 1.15 + ((i + 0.5) / 5) * (radius * 2.3);
+          ctx.beginPath(); ctx.moveTo(cx - radius * 1.75, ly); ctx.lineTo(cx + radius * 1.75, ly); ctx.stroke();
+        }
+      }
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.2 * dpr;
+      ctx.beginPath(); ctx.ellipse(cx, cy, apparentHalfWidth, radius, 0, 0, Math.PI * 2); ctx.stroke();
+      drawArrow(ctx, cx, cy, cx + Math.cos(thetaRad) * radius * 0.95, cy + Math.sin(thetaRad) * radius * 0.95, '#7c3aed', 2.6 * dpr, 9 * dpr);
+      ctx.restore();
+    }
+
+    function renderScene() {
+      const { width, height, dpr } = resizeCanvasToDisplaySize(sceneCanvas);
+      sceneCtx.clearRect(0, 0, width, height);
+      if (state.mode === 'ring') drawRingExperiment(sceneCtx, width, height, dpr);
+      else if (state.mode === 'magnet') drawMagnetExperiment(sceneCtx, width, height, dpr);
+      else drawRotatingCoilExperiment(sceneCtx, width, height, dpr);
+    }
+
+    function renderGraphs() {
+      const { width, height, dpr } = resizeCanvasToDisplaySize(graphCanvas);
+      graphCtx.clearRect(0, 0, width, height);
+
+      const padLeft = 48 * dpr, padRight = 48 * dpr, padTop = 18 * dpr, padBot = 24 * dpr;
+      const plotW = Math.max(40 * dpr, width - padLeft - padRight);
+      const plotH = Math.max(40 * dpr, height - padTop - padBot);
+      const midY = padTop + plotH * 0.5;
+
+      graphCtx.save();
+      graphCtx.strokeStyle = '#94a3b8'; graphCtx.setLineDash([4 * dpr, 4 * dpr]);
+      graphCtx.beginPath(); graphCtx.moveTo(padLeft, midY); graphCtx.lineTo(padLeft + plotW, midY); graphCtx.stroke();
+      graphCtx.setLineDash([]);
+
+      let maxFlux = 0.05, maxEmf = 0.5;
+      for (const pt of state.history) {
+        maxFlux = Math.max(maxFlux, Math.abs(pt.flux));
+        maxEmf = Math.max(maxEmf, Math.abs(pt.emf));
+      }
+      maxFlux *= 1.2; maxEmf *= 1.2;
+
+      const tEnd = Math.max(state.simTime, state.maxHistorySec);
+      const tStart = tEnd - state.maxHistorySec;
+      const mapX = (t) => padLeft + ((t - tStart) / state.maxHistorySec) * plotW;
+
+      if (state.history.length > 1) {
+        graphCtx.strokeStyle = '#0284c7'; graphCtx.lineWidth = 2.2 * dpr;
+        graphCtx.beginPath();
+        state.history.forEach((pt, idx) => {
+          const px = mapX(pt.t), py = midY - (pt.flux / maxFlux) * (plotH * 0.44);
+          idx === 0 ? graphCtx.moveTo(px, py) : graphCtx.lineTo(px, py);
+        });
+        graphCtx.stroke();
+
+        graphCtx.strokeStyle = '#e11d48'; graphCtx.lineWidth = 2.2 * dpr;
+        graphCtx.beginPath();
+        state.history.forEach((pt, idx) => {
+          const px = mapX(pt.t), py = midY - (pt.emf / maxEmf) * (plotH * 0.44);
+          idx === 0 ? graphCtx.moveTo(px, py) : graphCtx.lineTo(px, py);
+        });
+        graphCtx.stroke();
+      }
+
+      graphCtx.fillStyle = '#64748b';
+      graphCtx.font = `600 ${Math.round(10 * dpr)}px "JetBrains Mono", monospace`;
+      graphCtx.textAlign = 'left';
+      graphCtx.fillText(`-${state.maxHistorySec.toFixed(0)}s`, padLeft, height - 6 * dpr);
+      graphCtx.textAlign = 'right';
+      graphCtx.fillText('0s', padLeft + plotW, height - 6 * dpr);
+      graphCtx.restore();
+    }
+
+    function updateTelemetryUI() {
+      const sign = (v) => (v > 0.0005 ? '+' : v < -0.0005 ? '' : '');
+      document.getElementById('readoutFlux').textContent = `${state.flux.toFixed(4)} Wb`;
+      document.getElementById('readoutEmf').textContent = `${sign(state.emf)}${state.emf.toFixed(3)} V`;
+      document.getElementById('readoutCurrent').textContent = `${sign(state.inducedI)}${state.inducedI.toFixed(3)} A`;
+      document.getElementById('readoutRate').textContent = `${sign(state.dFluxDt)}${state.dFluxDt.toFixed(3)} Wb/s`;
+      document.getElementById('formulaFlux').textContent = `${state.flux.toFixed(4)} Wb`;
+      document.getElementById('formulaEmf').textContent = `${sign(state.emf)}${state.emf.toFixed(3)} V`;
+      document.getElementById('formulaCurrent').textContent = `${sign(state.inducedI)}${state.inducedI.toFixed(3)} A`;
+      document.getElementById('fluxTrendLabel').textContent = `dΦ_B/dt ≈ ${sign(state.dFluxDt)}${state.dFluxDt.toFixed(3)} Wb/s`;
+
+      const badge = document.getElementById('lenzBadge');
+      const dot = document.getElementById('lenzDot');
+      const badgeText = document.getElementById('lenzBadgeText');
+      const expText = document.getElementById('lenzExplanationText');
+
+      if (Math.abs(state.dFluxDt) < 0.008) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        badgeText.textContent = 'Lenz: flusso costante';
+        expText.textContent = 'Quando il flusso magnetico è costante (dΦ_B/dt ≈ 0), la f.e.m. indotta è nulla e non circola corrente indotta.';
+      } else if (state.dFluxDt > 0) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        badgeText.textContent = 'Lenz: frena aumento Φ_B';
+        expText.textContent = 'Il flusso concatenato sta aumentando (dΦ_B/dt > 0): la f.e.m. indotta è negativa per opporsi all\'incremento.';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        badgeText.textContent = 'Lenz: contrasta calo Φ_B';
+        expText.textContent = 'Il flusso concatenato sta diminuendo (dΦ_B/dt < 0): la f.e.m. indotta è positiva per contrastare la riduzione.';
+      }
+    }
+
+    function setRingSwitchUI() {
+      const btnToggle = document.getElementById('btnRingToggle');
+      if (!btnToggle) return;
+      btnToggle.textContent = state.switchClosed ? 'Apri Interruttore Primario' : 'Chiudi Interruttore Primario';
+      btnToggle.className = state.switchClosed
+        ? 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-soft transition cursor-pointer'
+        : 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-soft transition cursor-pointer';
+    }
+
+    function updateMagnetOscButtonUI(btn) {
+      if (!btn) return;
+      btn.textContent = state.oscillating ? '⏹ Ferma Oscillazione' : '🔁 Oscilla Magnete';
+      btn.className = state.oscillating
+        ? 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-soft transition cursor-pointer'
+        : 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 text-sky-700 border border-sky-300 shadow-soft transition cursor-pointer';
+    }
+
+    function updateAutoRotateButtonUI(btn) {
+      if (!btn) return;
+      btn.textContent = state.autoRotate ? '⏸ Ferma Rotazione' : '🔄 Rotazione Continua';
+      btn.className = state.autoRotate
+        ? 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-700 text-white shadow-soft transition cursor-pointer'
+        : 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 text-violet-700 border border-violet-300 shadow-soft transition cursor-pointer';
+    }
+
+    function buildContextToolbar() {
+      const bar = document.getElementById('contextToolbar');
+      bar.innerHTML = '';
+      if (state.mode === 'ring') {
+        const leftGroup = document.createElement('div');
+        leftGroup.className = 'flex flex-wrap items-center gap-2';
+        const btnToggle = document.createElement('button');
+        btnToggle.id = 'btnRingToggle'; btnToggle.type = 'button';
+        btnToggle.addEventListener('click', () => {
+          state.pulsePhase = 'idle'; state.switchClosed = !state.switchClosed; setRingSwitchUI();
+        });
+        const btnPulse = document.createElement('button');
+        btnPulse.id = 'btnRingPulse'; btnPulse.type = 'button'; btnPulse.textContent = '⚡ Impulso Chiudi–Apri';
+        btnPulse.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-soft transition cursor-pointer';
+        btnPulse.addEventListener('click', () => {
+          state.switchClosed = false; setRingSwitchUI(); state.pulsePhase = 'closing'; state.pulseTimer = 0;
+        });
+        leftGroup.appendChild(btnToggle); leftGroup.appendChild(btnPulse);
+        setRingSwitchUI();
+        bar.appendChild(leftGroup);
+      } else if (state.mode === 'magnet') {
+        const leftGroup = document.createElement('div');
+        leftGroup.className = 'flex flex-wrap items-center gap-2';
+        const btnOsc = document.createElement('button');
+        btnOsc.id = 'btnMagnetOsc'; btnOsc.type = 'button';
+        btnOsc.addEventListener('click', () => { state.oscillating = !state.oscillating; updateMagnetOscButtonUI(btnOsc); });
+        updateMagnetOscButtonUI(btnOsc);
+        leftGroup.appendChild(btnOsc);
+        bar.appendChild(leftGroup);
+      } else {
+        const leftGroup = document.createElement('div');
+        leftGroup.className = 'flex flex-wrap items-center gap-2';
+        const btnRot = document.createElement('button');
+        btnRot.id = 'btnAutoRotate'; btnRot.type = 'button';
+        btnRot.addEventListener('click', () => { state.autoRotate = !state.autoRotate; updateAutoRotateButtonUI(btnRot); });
+        updateAutoRotateButtonUI(btnRot);
+        leftGroup.appendChild(btnRot);
+        bar.appendChild(leftGroup);
+      }
+    }
+
+    function switchMode(newMode) {
+      state.mode = newMode;
+      state.pulsePhase = 'idle';
+      const meta = MODE_META[newMode];
+      document.getElementById('experimentTitle').textContent = meta.title;
+      document.getElementById('experimentSubtitle').textContent = meta.subtitle;
+      document.getElementById('modeParamHint').textContent = meta.hint;
+
+      document.querySelectorAll('.mode-tab').forEach((tab) => {
+        const isActive = tab.dataset.mode === newMode;
+        tab.className = isActive
+          ? 'mode-tab active-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer bg-white text-sky-700 border border-sky-300 shadow-soft'
+          : 'mode-tab inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-slate-600 hover:text-slate-900 hover:bg-white/70 border border-transparent';
+      });
+      document.getElementById('paramsRing').classList.toggle('hidden', newMode !== 'ring');
+      document.getElementById('paramsMagnet').classList.toggle('hidden', newMode !== 'magnet');
+      document.getElementById('paramsCoil').classList.toggle('hidden', newMode !== 'coil');
+
+      const fNow = computeFlux(0.016);
+      state.flux = fNow; state.prevFlux = fNow; state.dFluxDt = 0; state.dFluxDtFiltered = 0; state.emf = 0; state.inducedI = 0;
+      buildContextToolbar(); renderScene(); updateTelemetryUI();
+    }
+
+    function resetSimulation() {
+      state.simTime = 0; state.history = []; state.switchClosed = false; state.primaryCurrent = 0;
+      state.pulsePhase = 'idle'; state.pulseTimer = 0; state.magnetX = -120; state.magnetVX = 0;
+      state.oscillating = false; state.oscPhase = 0; state.thetaDeg = 0; state.autoRotate = state.mode === 'coil';
+      const f0 = computeFlux(0.016);
+      state.flux = f0; state.prevFlux = f0; state.dFluxDt = 0; state.dFluxDtFiltered = 0; state.emf = 0; state.inducedI = 0;
+      syncAllSlidersToState(); buildContextToolbar(); updateTelemetryUI(); renderScene(); renderGraphs();
+    }
+
+    function syncMagnetSliderUI() {
+      const s = document.getElementById('sliderMagnetPos');
+      const v = document.getElementById('valMagnetPos');
+      if (s && v) { s.value = Math.round(state.magnetX); v.textContent = `${Math.round(state.magnetX)} mm`; }
+    }
+
+    function syncThetaSliderUI() {
+      const s = document.getElementById('sliderTheta');
+      const v = document.getElementById('valTheta');
+      if (s && v) { s.value = Math.round(state.thetaDeg); v.textContent = `${Math.round(state.thetaDeg)}°`; }
+    }
+
+    function syncAllSlidersToState() {
+      document.getElementById('sliderN').value = state.N; document.getElementById('valN').textContent = `${state.N} spire`;
+      document.getElementById('sliderR').value = state.R; document.getElementById('valR').textContent = `${state.R.toFixed(1)} Ω`;
+      document.getElementById('sliderPrimaryI').value = state.primaryIMax; document.getElementById('valPrimaryI').textContent = `${state.primaryIMax.toFixed(1)} A`;
+      document.getElementById('sliderCoreArea').value = state.coreArea; document.getElementById('valCoreArea').textContent = `${state.coreArea.toFixed(3)} m²`;
+      syncMagnetSliderUI();
+      document.getElementById('sliderMagnetB').value = state.magnetB0; document.getElementById('valMagnetB').textContent = `${state.magnetB0.toFixed(2)} T`;
+      document.getElementById('sliderCoilArea').value = state.coilArea; document.getElementById('valCoilArea').textContent = `${state.coilArea.toFixed(3)} m²`;
+      document.getElementById('sliderB').value = state.B; document.getElementById('valB').textContent = `${state.B.toFixed(2)} T`;
+      document.getElementById('sliderA').value = state.A; document.getElementById('valA').textContent = `${state.A.toFixed(3)} m²`;
+      syncThetaSliderUI();
+      document.getElementById('sliderOmega').value = state.omega; document.getElementById('valOmega').textContent = `${state.omega.toFixed(1)} rad/s`;
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.mode-tab').forEach((tab) => tab.addEventListener('click', () => switchMode(tab.dataset.mode)));
+      document.getElementById('btnPlayPause').addEventListener('click', () => {
+        state.running = !state.running;
+        document.getElementById('playPauseIcon').textContent = state.running ? '⏸' : '▶';
+        document.getElementById('playPauseLabel').textContent = state.running ? 'Pausa' : 'Avvia';
+      });
+      document.getElementById('btnReset').addEventListener('click', resetSimulation);
+      document.getElementById('btnDismissBanner').addEventListener('click', () => document.getElementById('statusBanner').classList.add('hidden'));
+
+      const btnNoteFlux = document.getElementById('btnNoteFlux');
+      const btnNoteLorentz = document.getElementById('btnNoteLorentz');
+      btnNoteFlux.addEventListener('click', () => {
+        btnNoteFlux.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-soft cursor-pointer transition';
+        btnNoteLorentz.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        document.getElementById('theoryFluxView').classList.remove('hidden');
+        document.getElementById('theoryLorentzView').classList.add('hidden');
+      });
+      btnNoteLorentz.addEventListener('click', () => {
+        btnNoteLorentz.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-soft cursor-pointer transition';
+        btnNoteFlux.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+        document.getElementById('theoryLorentzView').classList.remove('hidden');
+        document.getElementById('theoryFluxView').classList.add('hidden');
+      });
+
+      document.getElementById('sliderN').addEventListener('input', (e) => { state.N = parseInt(e.target.value, 10); document.getElementById('valN').textContent = `${state.N} spire`; });
+      document.getElementById('sliderR').addEventListener('input', (e) => { state.R = parseFloat(e.target.value); document.getElementById('valR').textContent = `${state.R.toFixed(1)} Ω`; });
+      document.getElementById('sliderPrimaryI').addEventListener('input', (e) => { state.primaryIMax = parseFloat(e.target.value); document.getElementById('valPrimaryI').textContent = `${state.primaryIMax.toFixed(1)} A`; });
+      document.getElementById('sliderCoreArea').addEventListener('input', (e) => { state.coreArea = parseFloat(e.target.value); document.getElementById('valCoreArea').textContent = `${state.coreArea.toFixed(3)} m²`; });
+      document.getElementById('sliderMagnetPos').addEventListener('input', (e) => {
+        state.oscillating = false; updateMagnetOscButtonUI(document.getElementById('btnMagnetOsc'));
+        const nextX = parseFloat(e.target.value); state.magnetVX = (nextX - state.magnetX) / 0.03; state.magnetX = nextX;
+        document.getElementById('valMagnetPos').textContent = `${Math.round(state.magnetX)} mm`;
+      });
+      document.getElementById('sliderMagnetB').addEventListener('input', (e) => { state.magnetB0 = parseFloat(e.target.value); document.getElementById('valMagnetB').textContent = `${state.magnetB0.toFixed(2)} T`; });
+      document.getElementById('sliderCoilArea').addEventListener('input', (e) => { state.coilArea = parseFloat(e.target.value); document.getElementById('valCoilArea').textContent = `${state.coilArea.toFixed(3)} m²`; });
+      document.getElementById('sliderB').addEventListener('input', (e) => { state.B = parseFloat(e.target.value); document.getElementById('valB').textContent = `${state.B.toFixed(2)} T`; });
+      document.getElementById('sliderA').addEventListener('input', (e) => { state.A = parseFloat(e.target.value); document.getElementById('valA').textContent = `${state.A.toFixed(3)} m²`; });
+      document.getElementById('sliderTheta').addEventListener('input', (e) => {
+        state.autoRotate = false; updateAutoRotateButtonUI(document.getElementById('btnAutoRotate'));
+        state.thetaDeg = parseFloat(e.target.value); document.getElementById('valTheta').textContent = `${Math.round(state.thetaDeg)}°`;
+      });
+      document.getElementById('sliderOmega').addEventListener('input', (e) => {
+        state.omega = parseFloat(e.target.value); document.getElementById('valOmega').textContent = `${state.omega.toFixed(1)} rad/s`;
+        if (state.omega > 0 && state.mode === 'coil') { state.autoRotate = true; updateAutoRotateButtonUI(document.getElementById('btnAutoRotate')); }
+      });
+
+      let activePointerId = null, lastPointerX = null, lastPointerTime = null;
+      sceneCanvas.addEventListener('pointerdown', (evt) => {
+        if (state.mode !== 'magnet') return;
+        activePointerId = evt.pointerId;
+        sceneCanvas.setPointerCapture(evt.pointerId);
+        state.draggingMagnet = true; state.oscillating = false;
+        updateMagnetOscButtonUI(document.getElementById('btnMagnetOsc'));
+        lastPointerX = evt.clientX - sceneCanvas.getBoundingClientRect().left;
+        lastPointerTime = performance.now();
+      });
+      sceneCanvas.addEventListener('pointermove', (evt) => {
+        if (!state.draggingMagnet || evt.pointerId !== activePointerId || state.mode !== 'magnet') return;
+        const rect = sceneCanvas.getBoundingClientRect();
+        const px = evt.clientX - rect.left;
+        const now = performance.now();
+        const scaleMmToCssPx = Math.min(rect.width * 0.00145, 0.95);
+        const clampedMm = Math.max(-200, Math.min(200, (px - rect.width * 0.56) / Math.max(scaleMmToCssPx, 0.25)));
+        if (lastPointerX !== null && lastPointerTime !== null) {
+          state.magnetVX = (clampedMm - state.magnetX) / Math.max((now - lastPointerTime) / 1000, 0.008);
+        }
+        state.magnetX = clampedMm; lastPointerX = px; lastPointerTime = now;
+        syncMagnetSliderUI();
+      });
+      const releaseDrag = (evt) => {
+        if (evt.pointerId === activePointerId) {
+          if (sceneCanvas.hasPointerCapture(evt.pointerId)) sceneCanvas.releasePointerCapture(evt.pointerId);
+          activePointerId = null; state.draggingMagnet = false; lastPointerX = null; lastPointerTime = null;
+        }
+      };
+      sceneCanvas.addEventListener('pointerup', releaseDrag);
+      sceneCanvas.addEventListener('pointercancel', releaseDrag);
+
+      const handleResize = () => { renderScene(); renderGraphs(); };
+      window.addEventListener('resize', handleResize);
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(handleResize);
+        ro.observe(sceneCanvas);
+        ro.observe(graphCanvas);
+      }
+    }
+
+    let lastFrameTime = performance.now();
+    function frameLoop(now) {
+      const dt = (now - lastFrameTime) / 1000;
+      lastFrameTime = now;
+      if (state.running) stepPhysics(dt);
+      renderScene(); renderGraphs(); updateTelemetryUI();
+      requestAnimationFrame(frameLoop);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncAllSlidersToState(); buildContextToolbar(); bindEvents();
+      const initialFlux = computeFlux(0.016);
+      state.flux = initialFlux; state.prevFlux = initialFlux;
+      state.history.push({ t: 0, flux: initialFlux, emf: 0 });
+      renderScene(); renderGraphs(); updateTelemetryUI();
+      requestAnimationFrame(frameLoop);
+    });
+  </script>
+</body>
+</html>
+```[cite: 18]
+
+Per verificare la modifica, apri il file nel browser e prova **Impulso Chiudi–Apri** (controlla che le spire sul nucleo siano distinte e che il badge di Lenz cambi durante il transitorio), poi passa a **Magnete in Movimento** e **Spira Rotante**. Se vuoi, ora possiamo passare a una rifinitura mirata su uno dei file 1–7.

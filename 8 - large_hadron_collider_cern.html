@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Large Hadron Collider (LHC) — CERN Ginevra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #060913;
+            --bg-panel: #0f172a;
+            --bg-deep: #050811;
+            --border: #1e293b;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --sky: #38bdf8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+        .lhc-header {
+            position: sticky; top: 0; z-index: 30;
+            background: rgba(15, 23, 42, 0.94);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+            padding: 12px 16px;
+        }
+        .lhc-container { max-width: 1280px; width: 100%; margin: 0 auto; }
+        .lhc-flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .lhc-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+            padding: 16px;
+        }
+        @media (min-width: 1024px) {
+            .lhc-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; padding: 20px; }
+        }
+        .lhc-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        }
+        .lhc-canvas-wrap-main {
+            width: 100%;
+            height: 430px;
+            min-height: 360px;
+            border-radius: 12px;
+            background: var(--bg-deep);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+        .lhc-canvas-wrap-det {
+            width: 100%;
+            height: 195px;
+            min-height: 180px;
+            border-radius: 12px;
+            background: var(--bg-deep);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+        .lhc-btn {
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: #f8fafc;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .lhc-btn-primary { background: #0284c7; border-color: #38bdf8; }
+        .lhc-btn-success { background: #059669; border-color: #34d399; }
+        .lhc-btn-muted { background: #334155; border-color: #64748b; color: #cbd5e1; }
+        .lhc-telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+        .lhc-telemetry-box {
+            background: rgba(5, 8, 17, 0.92);
+            border: 1px solid #1e293b;
+            border-radius: 12px;
+            padding: 12px;
+        }
+        .lhc-info-strip {
+            margin-top: 10px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 8px;
+            font-size: 11px;
+            color: var(--muted);
+            background: rgba(5, 8, 17, 0.65);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(30, 41, 59, 0.7);
+        }
+        input[type=range] { -webkit-appearance: none; background: transparent; width: 100%; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%;
+            background: #38bdf8; cursor: pointer; margin-top: -6px; box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px;
+        }
+        #errorBanner {
+            display: none;
+            margin: 12px auto 0;
+            max-width: 1240px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: #450a0a;
+            border: 1px solid #f87171;
+            color: #fecaca;
+            font-size: 12px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body>
+    <header class="lhc-header">
+        <div class="lhc-container lhc-flex-between">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:flex;align-items:center;justify-content:center;border:1px solid rgba(56,189,248,0.4);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff">
+                        <circle cx="12" cy="12" r="8" stroke-width="2" />
+                        <path stroke-linecap="round" stroke-width="2" d="M4 12h16M12 4v16" />
+                    </svg>
+                </div>
+                <div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <h1 style="margin:0;font-size:17px;font-weight:700;color:#fff;">Large Hadron Collider (LHC) — Run 3</h1>
+                        <span class="font-mono" style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(59,130,246,0.16);color:#7dd3fc;border:1px solid rgba(59,130,246,0.35);">CERN — Ginevra (26.7 km)</span>
+                    </div>
+                    <p style="margin:2px 0 0;font-size:12px;color:#94a3b8;">1232 Dipoli Superconduttori NbTi (1.9 K, 8.33 T nom.) &bull; Fasci Controrotanti &bull; ALICE, ATLAS, CMS, LHCb</p>
+                </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button id="btnInjectFill" type="button" class="lhc-btn lhc-btn-primary">Inietta da SPS</button>
+                <button id="btnToggleCollide" type="button" class="lhc-btn lhc-btn-success">
+                    <span id="collideDot" style="width:8px;height:8px;border-radius:999px;background:#fff;display:inline-block;"></span>
+                    <span id="collideBtnText">Collisioni: ATTIVE</span>
+                </button>
+                <button id="btnPause" type="button" class="lhc-btn">Pausa</button>
+            </div>
+        </div>
+    </header>
+
+    <div id="errorBanner"></div>
+
+    <main class="lhc-container lhc-grid" style="flex:1;">
+        <div style="display:flex;flex-direction:column;gap:16px;">
+            <section class="lhc-card">
+                <div class="lhc-flex-between" style="margin-bottom:8px;padding:0 4px;">
+                    <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;">
+                        <span style="color:#38bdf8;font-weight:600;">&#9679; Beam 1 (Orario)</span>
+                        <span style="color:#f43f5e;font-weight:600;">&#9679; Beam 2 (Antiorario)</span>
+                        <span style="color:#fbbf24;font-weight:600;">&#9679; IP1, IP2, IP5, IP8</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#94a3b8;">
+                        <span class="font-mono" style="font-size:11px;color:#67e8f9;background:#083344;border:1px solid #155e75;padding:2px 8px;border-radius:6px;">Superfluid He: 1.9 K</span>
+                        <label for="simSpeed">Velocità:</label>
+                        <select id="simSpeed" style="background:#1e293b;border:1px solid #334155;border-radius:6px;padding:3px 8px;color:#e2e8f0;">
+                            <option value="0.5">0.5x</option>
+                            <option value="1" selected>1.0x</option>
+                            <option value="2">2.0x</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="lhc-canvas-wrap-main">
+                    <canvas id="lhcCanvas" style="width:100%;height:100%;display:block;cursor:pointer;"></canvas>
+                </div>
+
+                <div class="lhc-info-strip">
+                    <div><strong style="color:#38bdf8;">Catena Iniezione:</strong> Linac4 &rarr; PSB &rarr; PS &rarr; SPS (450 GeV).</div>
+                    <div><strong style="color:#a5b4fc;">Rampa Superconduttrice:</strong> Dipoli fino a 8.33 T (7.0 TeV nom.).</div>
+                    <div><strong style="color:#fcd34d;">Interazione:</strong> Clicca ATLAS, CMS, ALICE o LHCb sull'anello.</div>
+                </div>
+            </section>
+
+            <section class="lhc-card">
+                <div class="lhc-flex-between" style="margin-bottom:12px;">
+                    <h2 style="margin:0;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#cbd5e1;">Telemetria LHC &amp; Parametri Relativistici</h2>
+                    <span id="lhcModeBadge" class="font-mono" style="font-size:12px;padding:3px 10px;border-radius:999px;background:#022c22;color:#6ee7b7;border:1px solid #047857;">STABLE BEAMS — Run 3 (13.6 TeV)</span>
+                </div>
+
+                <div class="lhc-telemetry-grid">
+                    <div class="lhc-telemetry-box">
+                        <div style="font-size:11px;color:#38bdf8;text-transform:uppercase;font-weight:600;">1. Energia Centro di Massa (&radic;s)</div>
+                        <div style="margin-top:4px;display:flex;align-items:baseline;gap:6px;">
+                            <span id="telSqrtS" class="font-mono" style="font-size:24px;font-weight:700;color:#fff;">13.60</span>
+                            <span id="telSqrtSUnit" class="font-mono" style="font-size:12px;color:#38bdf8;">TeV</span>
+                            <span class="font-mono" style="margin-left:auto;font-size:11px;color:#94a3b8;"><span id="telBeamE">6.80</span> TeV/fascio</span>
+                        </div>
+                        <div class="font-mono" style="margin-top:4px;font-size:11px;color:#94a3b8;">Fattore Lorentz &gamma; = <span id="telGamma" style="color:#e2e8f0;">7248</span></div>
+                        <div class="font-mono" style="margin-top:6px;padding-top:6px;border-top:1px solid #1e293b;display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;">
+                            <span>v: <span id="telBeta" style="color:#7dd3fc;">99.9999991% c</span></span>
+                            <span>Giri/s: <span style="color:#fff;">11,245</span></span>
+                        </div>
+                    </div>
+
+                    <div class="lhc-telemetry-box">
+                        <div style="font-size:11px;color:#818cf8;text-transform:uppercase;font-weight:600;">2. Dipoli NbTi &amp; Cavità RF</div>
+                        <div style="margin-top:4px;display:flex;align-items:baseline;gap:6px;">
+                            <span id="telBField" class="font-mono" style="font-size:24px;font-weight:700;color:#a5b4fc;">8.09</span>
+                            <span class="font-mono" style="font-size:12px;color:#a5b4fc;">Tesla</span>
+                            <span class="font-mono" style="margin-left:auto;font-size:11px;color:#94a3b8;">I = <span id="telCurrent" style="color:#fff;">11,511</span> A</span>
+                        </div>
+                        <div class="font-mono" style="margin-top:4px;font-size:11px;color:#94a3b8;">RF: <span style="color:#e2e8f0;">400.8 MHz</span> (16 cavità)</div>
+                        <div class="font-mono" style="margin-top:6px;padding-top:6px;border-top:1px solid #1e293b;display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;">
+                            <span>Pacchetti: <span id="telBunches" style="color:#fcd34d;">2,748</span></span>
+                            <span>Spaziatura: <span style="color:#fff;">25 ns</span></span>
+                        </div>
+                    </div>
+
+                    <div class="lhc-telemetry-box">
+                        <div style="font-size:11px;color:#fbbf24;text-transform:uppercase;font-weight:600;">3. Luminosità &amp; Rate Eventi</div>
+                        <div style="margin-top:4px;display:flex;align-items:baseline;gap:6px;">
+                            <span id="telLumi" class="font-mono" style="font-size:24px;font-weight:700;color:#34d399;">2.00</span>
+                            <span class="font-mono" style="font-size:12px;color:#34d399;">&times;10³⁴ cm⁻²s⁻¹</span>
+                        </div>
+                        <div class="font-mono" style="margin-top:4px;font-size:11px;color:#94a3b8;">Rate: <span id="telRate" style="color:#fcd34d;">~1.60 GHz</span></div>
+                        <div class="font-mono" style="margin-top:6px;padding-top:6px;border-top:1px solid #1e293b;display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;">
+                            <span>Eventi sim.: <span id="telSimEvents" style="color:#fff;font-weight:700;">0</span></span>
+                            <span>Pile-up &mu;: <span id="telPileup" style="color:#fda4af;">~55</span></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
+            <section class="lhc-card">
+                <h3 style="margin:0 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;color:#38bdf8;">1. Configurazione Fasci &amp; Energia</h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;background:#050811;border:1px solid #1e293b;border-radius:12px;margin-bottom:12px;">
+                    <button id="modeProtonBtn" type="button" class="lhc-btn" style="justify-content:center;">Protoni (p + p)</button>
+                    <button id="modeLeadBtn" type="button" class="lhc-btn" style="justify-content:center;background:transparent;border-color:transparent;color:#94a3b8;">Ioni Piombo (²⁰⁸Pb⁸²⁺)</button>
+                </div>
+                <div class="lhc-flex-between" style="margin-bottom:4px;">
+                    <label for="sliderEnergy" style="font-size:12px;color:#94a3b8;">Energia per Fascio:</label>
+                    <div class="font-mono" style="font-size:16px;font-weight:700;color:#7dd3fc;">
+                        <span id="valBeamEnergy">6.80</span> <span id="unitBeamEnergy" style="font-size:12px;font-weight:400;">TeV</span>
+                    </div>
+                </div>
+                <input type="range" id="sliderEnergy" min="0.45" max="6.80" step="0.05" value="6.80">
+            </section>
+
+            <section class="lhc-card" style="flex:1;display:flex;flex-direction:column;">
+                <div class="lhc-flex-between" style="margin-bottom:10px;">
+                    <h3 style="margin:0;font-size:12px;font-weight:700;text-transform:uppercase;color:#fbbf24;">2. I 4 Esperimenti (Event Display)</h3>
+                    <span id="expPointBadge" class="font-mono" style="font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(56,189,248,0.18);color:#7dd3fc;border:1px solid rgba(56,189,248,0.35);">Point 1</span>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;">
+                    <button type="button" class="exp-btn lhc-btn" data-exp="ATLAS" style="justify-content:center;padding:6px;font-size:12px;">ATLAS</button>
+                    <button type="button" class="exp-btn lhc-btn" data-exp="CMS" style="justify-content:center;padding:6px;font-size:12px;background:#050811;color:#94a3b8;">CMS</button>
+                    <button type="button" class="exp-btn lhc-btn" data-exp="ALICE" style="justify-content:center;padding:6px;font-size:12px;background:#050811;color:#94a3b8;">ALICE</button>
+                    <button type="button" class="exp-btn lhc-btn" data-exp="LHCb" style="justify-content:center;padding:6px;font-size:12px;background:#050811;color:#94a3b8;">LHCb</button>
+                </div>
+
+                <div class="lhc-canvas-wrap-det" style="margin-bottom:10px;">
+                    <canvas id="detectorCanvas" style="width:100%;height:100%;display:block;"></canvas>
+                    <button id="btnTriggerEvent" type="button" class="font-mono" style="position:absolute;bottom:8px;right:8px;padding:4px 10px;border-radius:6px;background:rgba(15,23,42,0.92);border:1px solid #334155;color:#fcd34d;font-size:10px;cursor:pointer;">Nuovo Evento &#8635;</button>
+                </div>
+
+                <div style="background:#050811;border:1px solid #1e293b;border-radius:12px;padding:12px;font-size:12px;margin-top:auto;">
+                    <div id="expTitle" style="font-weight:700;font-size:14px;color:#fff;margin-bottom:4px;">ATLAS (A Toroidal LHC ApparatuS)</div>
+                    <p id="expDesc" style="margin:0 0 8px;font-size:11px;color:#cbd5e1;line-height:1.45;">
+                        Rivelatore general-purpose lungo 46 m con magneti toroidali superconduttori. Scoperta del Bosone di Higgs (2012), fisica oltre il Modello Standard e materia oscura.
+                    </p>
+                    <div class="font-mono" style="padding-top:6px;border-top:1px solid #1e293b;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10px;color:#94a3b8;">
+                        <div>Magnete: <span id="expMagnet" style="color:#67e8f9;">Toroide 4.0 T + Sol. 2.0 T</span></div>
+                        <div>Focus: <span id="expFocus" style="color:#34d399;">Higgs, BSM, Top</span></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        window.addEventListener('error', (ev) => {
+            const banner = document.getElementById('errorBanner');
+            if (banner) {
+                banner.style.display = 'block';
+                banner.textContent = `Errore JS: ${ev.message} (riga ${ev.lineno || '?'})`;
+            }
+        });
+
+        const PROTON_MASS_GEV = 0.938272;
+        const PB_Z = 82, PB_A = 208, PB_MASS_GEV = 193.687;
+
+        const EXPERIMENTS_DB = {
+            ATLAS: { id: 'ATLAS', point: 'Point 1 (Meyrin)', angle: -Math.PI / 2, color: '#38bdf8', title: 'ATLAS (A Toroidal LHC ApparatuS)', magnet: 'Toroide 4.0 T + Sol. 2.0 T', focus: 'Higgs, BSM, Top', desc: 'Il più grande rivelatore di particelle mai costruito (46 m di lunghezza, 25 m di diametro). Riconoscibile per gli 8 magneti toroidali superconduttori.' },
+            CMS:   { id: 'CMS',   point: 'Point 5 (Cessy)',  angle: Math.PI / 2,  color: '#f43f5e', title: 'CMS (Compact Muon Solenoid)', magnet: 'Solenoide 3.8 T', focus: 'Higgs, TeV, Ioni Pesanti', desc: 'Rivelatore compatto ma pesantissimo (14.000 t) costruito attorno a un potente solenoide superconduttore da 3.8 Tesla.' },
+            ALICE: { id: 'ALICE', point: 'Point 2 (St-Genis)', angle: Math.PI * 0.78, color: '#10b981', title: 'ALICE (A Large Ion Collider Experiment)', magnet: 'Dipolo L3 (0.5 T) + TPC', focus: 'Quark-Gluon Plasma', desc: 'Specializzato nelle collisioni tra nuclei di Piombo (²⁰⁸Pb⁸²⁺) per studiare il Plasma di Quark e Gluoni.' },
+            LHCb:  { id: 'LHCb',  point: 'Point 8 (Ferney)', angle: -Math.PI * 0.22, color: '#fbbf24', title: 'LHCb (Large Hadron Collider beauty)', magnet: 'Dipolo Caldo 4 T·m', focus: 'Violazione CP, Quark b', desc: 'Spettrometro a singolo braccio progettato per intercettare particelle lungo l\'asse del fascio e indagare l\'asimmetria materia-antimateria.' }
+        };
+
+        const state = {
+            particleMode: 'proton', beamEnergyTeV: 6.80, colliding: true, paused: false, simSpeed: 1.0,
+            selectedExp: 'ATLAS', simCollisionCount: 0, beam1Bunches: [], beam2Bunches: [],
+            injectionPackets: [], injectionTimers: [], ipFlashes: [], detectorTracks: [],
+            eventAge: 0, expHitboxes: []
+        };
+
+        const lhcCanvas = document.getElementById('lhcCanvas');
+        const ctx = lhcCanvas.getContext('2d');
+        const detCanvas = document.getElementById('detectorCanvas');
+        const dCtx = detCanvas.getContext('2d');
+
+        function clearInjectionTimers() {
+            state.injectionTimers.forEach(id => clearTimeout(id));
+            state.injectionTimers = [];
+        }
+
+        function ensureCanvasSize(canvas, container) {
+            const rect = container.getBoundingClientRect();
+            const w = Math.max(240, Math.floor(rect.width || container.clientWidth || 640));
+            const h = Math.max(160, Math.floor(rect.height || container.clientHeight || 400));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const tw = Math.floor(w * dpr);
+            const th = Math.floor(h * dpr);
+            if (canvas.width !== tw || canvas.height !== th) {
+                canvas.width = tw;
+                canvas.height = th;
+            }
+            return { w, h, dpr };
+        }
+
+        function initBeams() {
+            state.beam1Bunches = [];
+            state.beam2Bunches = [];
+            const numBunches = 18;
+            for (let i = 0; i < numBunches; i++) {
+                const baseAng = (i / numBunches) * Math.PI * 2;
+                state.beam1Bunches.push({ angle: baseAng });
+                state.beam2Bunches.push({ angle: baseAng + 0.08 });
+            }
+        }
+
+        function generateDetectorEvent() {
+            state.detectorTracks = [];
+            state.eventAge = 0;
+            const exp = state.selectedExp;
+            const isLead = state.particleMode === 'lead';
+            let numTracks = isLead ? 68 : 26;
+            if (exp === 'ALICE') numTracks = isLead ? 95 : 34;
+            if (exp === 'LHCb') numTracks = isLead ? 45 : 22;
+
+            const curvatureScale = (8.33 / Math.max(0.45, state.beamEnergyTeV)) * 0.45;
+            const ionScale = isLead ? 1.45 : 1.0;
+
+            for (let i = 0; i < numTracks; i++) {
+                let theta;
+                if (exp === 'LHCb') theta = (Math.random() - 0.5) * 0.72;
+                else if (!isLead && i < 12) theta = ((i % 2 === 0) ? 0.65 : (0.65 + Math.PI)) + (Math.random() - 0.5) * 0.35;
+                else theta = Math.random() * Math.PI * 2;
+
+                const charge = Math.random() > 0.5 ? 1 : -1;
+                const pT = 0.6 + Math.random() * 4.5;
+                const isMuon = (i % 7 === 0);
+                const color = isMuon ? '#f43f5e' : (i % 4 === 0 ? '#fbbf24' : (isLead ? '#34d399' : '#38bdf8'));
+
+                state.detectorTracks.push({
+                    theta, charge,
+                    curvature: (charge / pT) * curvatureScale * 0.00018 * ionScale,
+                    maxLenFrac: isMuon ? 0.96 : (0.45 + Math.random() * 0.38),
+                    isMuon, color
+                });
+            }
+        }
+
+        function syncModeButtonsUI() {
+            const protonBtn = document.getElementById('modeProtonBtn');
+            const leadBtn = document.getElementById('modeLeadBtn');
+            const isProton = state.particleMode === 'proton';
+            protonBtn.style.background = isProton ? 'rgba(56,189,248,0.18)' : 'transparent';
+            protonBtn.style.borderColor = isProton ? '#38bdf8' : 'transparent';
+            protonBtn.style.color = isProton ? '#7dd3fc' : '#94a3b8';
+            leadBtn.style.background = !isProton ? 'rgba(16,185,129,0.18)' : 'transparent';
+            leadBtn.style.borderColor = !isProton ? '#34d399' : 'transparent';
+            leadBtn.style.color = !isProton ? '#6ee7b7' : '#94a3b8';
+        }
+
+        function syncCollideButtonUI() {
+            const btn = document.getElementById('btnToggleCollide');
+            const dot = document.getElementById('collideDot');
+            const text = document.getElementById('collideBtnText');
+            btn.classList.toggle('lhc-btn-success', state.colliding);
+            btn.classList.toggle('lhc-btn-muted', !state.colliding);
+            dot.style.background = state.colliding ? '#fff' : '#94a3b8';
+            text.textContent = state.colliding ? 'Collisioni: ATTIVE' : 'Collisioni: SOSPESE';
+        }
+
+        function updatePhysicsAndUI() {
+            syncModeButtonsUI();
+            const isProton = state.particleMode === 'proton';
+            const eBeam = state.beamEnergyTeV;
+            let sqrtSTeV, bFieldTesla, currentAmp, gamma, lumiStr, rateStr, pileupStr;
+
+            if (isProton) {
+                sqrtSTeV = 2 * eBeam;
+                gamma = (eBeam * 1000) / PROTON_MASS_GEV;
+                bFieldTesla = (eBeam / 7.0) * 8.33;
+                currentAmp = Math.round((eBeam / 7.0) * 11850);
+                document.getElementById('valBeamEnergy').textContent = eBeam.toFixed(2);
+                document.getElementById('unitBeamEnergy').textContent = 'TeV';
+                document.getElementById('telSqrtS').textContent = sqrtSTeV.toFixed(2);
+                document.getElementById('telSqrtSUnit').textContent = 'TeV';
+                document.getElementById('telBeamE').textContent = eBeam.toFixed(2);
+                document.getElementById('telBunches').textContent = '2,748';
+                lumiStr = state.colliding ? (2.0 * Math.pow(eBeam / 6.8, 2)).toFixed(2) : '0.00';
+                rateStr = state.colliding ? `~${(1.6 * Math.pow(eBeam / 6.8, 2)).toFixed(2)} GHz` : '0 Hz';
+                pileupStr = state.colliding ? `~${Math.round(55 * (eBeam / 6.8))}` : '0';
+            } else {
+                const eNuclTeV = eBeam * (PB_Z / PB_A);
+                sqrtSTeV = 2 * eNuclTeV;
+                gamma = (eBeam * PB_Z * 1000) / PB_MASS_GEV;
+                bFieldTesla = (eBeam / 7.0) * 8.33;
+                currentAmp = Math.round((eBeam / 7.0) * 11850);
+                document.getElementById('valBeamEnergy').textContent = eNuclTeV.toFixed(2);
+                document.getElementById('unitBeamEnergy').textContent = 'TeV/u';
+                document.getElementById('telSqrtS').textContent = sqrtSTeV.toFixed(2);
+                document.getElementById('telSqrtSUnit').textContent = 'TeV (NN)';
+                document.getElementById('telBeamE').textContent = `${eNuclTeV.toFixed(2)} TeV/u`;
+                document.getElementById('telBunches').textContent = '1,240';
+                lumiStr = state.colliding ? '0.0006' : '0.00';
+                rateStr = state.colliding ? '~50 kHz' : '0 Hz';
+                pileupStr = '< 1 (Pb-Pb)';
+            }
+
+            const beta = Math.sqrt(Math.max(0, 1 - 1 / (gamma * gamma)));
+            const oneMinusBeta = 1 - beta;
+            document.getElementById('telGamma').textContent = Math.round(gamma).toLocaleString('it-IT');
+            document.getElementById('telBeta').textContent = oneMinusBeta < 1e-4 ? `${(100 - oneMinusBeta * 100).toFixed(7)}% c` : `${(beta * 100).toFixed(4)}% c`;
+            document.getElementById('telBField').textContent = bFieldTesla.toFixed(2);
+            document.getElementById('telCurrent').textContent = currentAmp.toLocaleString('it-IT');
+            document.getElementById('telLumi').textContent = lumiStr;
+            document.getElementById('telRate').textContent = rateStr;
+            document.getElementById('telPileup').textContent = pileupStr;
+
+            const badge = document.getElementById('lhcModeBadge');
+            if (!state.colliding) {
+                badge.textContent = 'BEAM DUMP / NO COLLISIONS';
+                badge.style.background = '#1e293b'; badge.style.color = '#cbd5e1'; badge.style.borderColor = '#475569';
+            } else if (eBeam < 1.0) {
+                badge.textContent = 'INJECTION PHYSICS (450 GeV)';
+                badge.style.background = '#082f49'; badge.style.color = '#7dd3fc'; badge.style.borderColor = '#0369a1';
+            } else if (eBeam < 6.75) {
+                badge.textContent = `ENERGY RAMP (${eBeam.toFixed(2)} TeV)`;
+                badge.style.background = '#451a03'; badge.style.color = '#fcd34d'; badge.style.borderColor = '#b45309';
+            } else {
+                badge.textContent = isProton ? 'STABLE BEAMS — Run 3 (13.6 TeV)' : `HEAVY ION RUN — Pb-Pb (${sqrtSTeV.toFixed(2)} TeV)`;
+                badge.style.background = '#022c22'; badge.style.color = '#6ee7b7'; badge.style.borderColor = '#047857';
+            }
+        }
+
+        function triggerInjectionChain() {
+            state.injectionPackets.push({ progress: 0 });
+        }
+
+        function getCrossingRadius(angle, nominalR, centerR) {
+            let minDiff = Math.PI;
+            Object.values(EXPERIMENTS_DB).forEach(exp => {
+                const diff = Math.abs(Math.atan2(Math.sin(angle - exp.angle), Math.cos(angle - exp.angle)));
+                if (diff < minDiff) minDiff = diff;
+            });
+            return minDiff < 0.22 ? centerR + (nominalR - centerR) * (minDiff / 0.22) : nominalR;
+        }
+
+        function drawDipoleInset(w, h) {
+            const boxW = 148, boxH = 74, x0 = 12, y0 = 12;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+            ctx.fillRect(x0, y0, boxW, boxH);
+            ctx.strokeRect(x0, y0, boxW, boxH);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 9px Inter';
+            ctx.textAlign = 'left';
+            ctx.fillText('DIPOLO NbTi (1.9 K)', x0 + 8, y0 + 13);
+
+            ctx.strokeStyle = '#64748b';
+            ctx.strokeRect(x0 + 12, y0 + 20, 48, 44);
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(x0 + 27, y0 + 42, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath(); ctx.arc(x0 + 45, y0 + 42, 5, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '10px JetBrains Mono';
+            ctx.fillText(`B = ${((state.beamEnergyTeV / 7) * 8.33).toFixed(2)} T`, x0 + 68, y0 + 38);
+            ctx.fillStyle = '#34d399';
+            ctx.fillText('LHe II', x0 + 68, y0 + 55);
+        }
+
+        function drawLHCRing() {
+            const { w, h, dpr } = ensureCanvasSize(lhcCanvas, lhcCanvas.parentElement);
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            ctx.fillStyle = '#050811';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.35)';
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx < w; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+            for (let gy = 0; gy < h; gy += 32) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+            drawDipoleInset(w, h);
+
+            const lhcCx = w * 0.60, lhcCy = h * 0.50;
+            const lhcR = Math.min(w * 0.31, h * 0.39);
+            const spsCx = lhcCx - lhcR * 1.18, spsCy = lhcCy + lhcR * 0.34, spsR = lhcR * 0.29;
+            const psCx = spsCx - spsR * 1.45, psCy = spsCy + spsR * 0.55, psR = spsR * 0.34;
+            const linacStartX = Math.max(18, psCx - psR * 2.4), linacStartY = psCy + psR * 1.2;
+
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(spsCx, spsCy, spsR, 0, Math.PI * 2); ctx.stroke();
+            ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(psCx, psCy, psR, 0, Math.PI * 2); ctx.stroke();
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(linacStartX, linacStartY); ctx.lineTo(psCx - psR * 0.7, psCy + psR * 0.7); ctx.stroke();
+
+            const ti2EndX = lhcCx + lhcR * Math.cos(Math.PI * 0.85);
+            const ti2EndY = lhcCy + lhcR * Math.sin(Math.PI * 0.85);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)'; ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(spsCx + spsR * 0.7, spsCy - spsR * 0.7); ctx.lineTo(ti2EndX, ti2EndY); ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.font = '600 10px Inter'; ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
+            ctx.fillText('Linac4/PSB', linacStartX + 26, linacStartY + 14);
+            ctx.fillText('PS', psCx, psCy - psR - 6);
+            ctx.fillText('SPS (450 GeV)', spsCx, spsCy - spsR - 7);
+
+            for (const pkt of state.injectionPackets) {
+                let px, py;
+                if (pkt.progress < 0.25) {
+                    const f = pkt.progress / 0.25;
+                    px = linacStartX + f * (psCx - linacStartX); py = linacStartY + f * (psCy - linacStartY);
+                } else if (pkt.progress < 0.50) {
+                    const ang = ((pkt.progress - 0.25) / 0.25) * Math.PI * 2;
+                    px = psCx + psR * Math.cos(ang); py = psCy + psR * Math.sin(ang);
+                } else if (pkt.progress < 0.80) {
+                    const ang = ((pkt.progress - 0.50) / 0.30) * Math.PI * 2;
+                    px = spsCx + spsR * Math.cos(ang); py = spsCy + spsR * Math.sin(ang);
+                } else {
+                    const f = (pkt.progress - 0.80) / 0.20;
+                    const sx = spsCx + spsR * 0.7, sy = spsCy - spsR * 0.7;
+                    px = sx + f * (ti2EndX - sx); py = sy + f * (ti2EndY - sy);
+                }
+                ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(px, py, 3.8, 0, Math.PI * 2); ctx.fill();
+            }
+
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 14;
+            ctx.beginPath(); ctx.arc(lhcCx, lhcCy, lhcR, 0, Math.PI * 2); ctx.stroke();
+
+            const bGlowAlpha = 0.25 + (state.beamEnergyTeV / 6.8) * 0.65;
+            for (let oct = 0; oct < 8; oct++) {
+                ctx.strokeStyle = `rgba(99, 102, 241, ${bGlowAlpha})`; ctx.lineWidth = 8;
+                ctx.beginPath(); ctx.arc(lhcCx, lhcCy, lhcR, (oct * Math.PI) / 4 + 0.08, ((oct + 1) * Math.PI) / 4 - 0.08); ctx.stroke();
+            }
+
+            const rBeam1 = lhcR + 3.2, rBeam2 = lhcR - 3.2;
+            const bunchRadius = state.particleMode === 'proton' ? 2.6 : 3.4;
+
+            ctx.fillStyle = '#38bdf8';
+            for (const b1 of state.beam1Bunches) {
+                const rEff = state.colliding ? getCrossingRadius(b1.angle, rBeam1, lhcR) : rBeam1;
+                ctx.beginPath(); ctx.arc(lhcCx + rEff * Math.cos(b1.angle), lhcCy + rEff * Math.sin(b1.angle), bunchRadius, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = '#f43f5e';
+            for (const b2 of state.beam2Bunches) {
+                const rEff = state.colliding ? getCrossingRadius(b2.angle, rBeam2, lhcR) : rBeam2;
+                ctx.beginPath(); ctx.arc(lhcCx + rEff * Math.cos(b2.angle), lhcCy + rEff * Math.sin(b2.angle), bunchRadius, 0, Math.PI * 2); ctx.fill();
+            }
+
+            for (const fl of state.ipFlashes) {
+                ctx.strokeStyle = `rgba(251, 191, 36, ${fl.life})`; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(fl.x, fl.y, (1 - fl.life) * 20 + 3, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            state.expHitboxes = [];
+            Object.values(EXPERIMENTS_DB).forEach(exp => {
+                const ex = lhcCx + lhcR * Math.cos(exp.angle), ey = lhcCy + lhcR * Math.sin(exp.angle);
+                const isSelected = state.selectedExp === exp.id;
+                ctx.fillStyle = isSelected ? exp.color : '#0f172a';
+                ctx.strokeStyle = exp.color; ctx.lineWidth = isSelected ? 3 : 2;
+                ctx.beginPath(); ctx.arc(ex, ey, isSelected ? 12 : 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                const lx = lhcCx + (lhcR + 28) * Math.cos(exp.angle), ly = lhcCy + (lhcR + 28) * Math.sin(exp.angle);
+                ctx.font = isSelected ? 'bold 12px Inter' : '600 11px Inter';
+                ctx.fillStyle = isSelected ? '#ffffff' : exp.color;
+                ctx.textAlign = Math.cos(exp.angle) > 0.2 ? 'left' : (Math.cos(exp.angle) < -0.2 ? 'right' : 'center');
+                ctx.fillText(exp.id, lx, ly + (Math.sin(exp.angle) > 0.5 ? 12 : (Math.sin(exp.angle) < -0.5 ? -4 : 4)));
+                state.expHitboxes.push({ id: exp.id, x: ex, y: ey, r: 22 });
+            });
+
+            ctx.textAlign = 'center'; ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 13px Inter';
+            ctx.fillText('LHC — CERN (26.7 km)', lhcCx, lhcCy - 8);
+            ctx.font = '11px JetBrains Mono'; ctx.fillStyle = '#38bdf8';
+            ctx.fillText(state.particleMode === 'proton' ? `p-p @ √s = ${(2 * state.beamEnergyTeV).toFixed(2)} TeV` : `²⁰⁸Pb⁸²⁺ @ √s_NN = ${(2 * state.beamEnergyTeV * (PB_Z / PB_A)).toFixed(2)} TeV`, lhcCx, lhcCy + 10);
+            ctx.restore();
+        }
+
+        function drawDetectorEventDisplay() {
+            const { w, h, dpr } = ensureCanvasSize(detCanvas, detCanvas.parentElement);
+            dCtx.save();
+            dCtx.scale(dpr, dpr);
+            dCtx.fillStyle = '#050811';
+            dCtx.fillRect(0, 0, w, h);
+
+            const exp = EXPERIMENTS_DB[state.selectedExp];
+            const isForward = exp.id === 'LHCb';
+            const cx = isForward ? w * 0.16 : w * 0.50, cy = h * 0.50;
+            const maxR = Math.min(w * 0.42, h * 0.44);
+
+            if (isForward) {
+                dCtx.strokeStyle = 'rgba(251, 191, 36, 0.35)'; dCtx.lineWidth = 1.5;
+                dCtx.beginPath(); dCtx.moveTo(cx, cy); dCtx.lineTo(w - 20, cy - h * 0.40); dCtx.lineTo(w - 20, cy + h * 0.40); dCtx.closePath(); dCtx.stroke();
+            } else {
+                [0.96, 0.70, 0.48, 0.28].forEach((f, idx) => {
+                    dCtx.strokeStyle = [exp.color, '#fbbf24', '#10b981', '#38bdf8'][idx];
+                    dCtx.globalAlpha = 0.35; dCtx.lineWidth = 2;
+                    dCtx.beginPath(); dCtx.arc(cx, cy, maxR * f, 0, Math.PI * 2); dCtx.stroke();
+                });
+                dCtx.globalAlpha = 1;
+            }
+
+            const growth = Math.min(1.0, state.eventAge * 2.4);
+            const fullDist = isForward ? (w - cx - 24) : maxR;
+            for (const tr of state.detectorTracks) {
+                const targetDist = fullDist * tr.maxLenFrac * growth;
+                dCtx.strokeStyle = tr.color; dCtx.lineWidth = tr.isMuon ? 1.8 : 1.2;
+                dCtx.beginPath();
+                for (let s = 0; s <= 18; s++) {
+                    const d = (s / 18) * targetDist;
+                    const ang = tr.theta + tr.curvature * d * d;
+                    const px = cx + d * Math.cos(ang), py = cy + d * Math.sin(ang);
+                    if (s === 0) dCtx.moveTo(px, py); else dCtx.lineTo(px, py);
+                }
+                dCtx.stroke();
+            }
+
+            dCtx.fillStyle = '#fff'; dCtx.beginPath(); dCtx.arc(cx, cy, 3.5, 0, Math.PI * 2); dCtx.fill();
+            dCtx.font = 'bold 11px JetBrains Mono'; dCtx.fillStyle = exp.color; dCtx.textAlign = 'left';
+            dCtx.fillText(`${exp.id} EVENT DISPLAY`, 10, 18);
+            dCtx.restore();
+        }
+
+        let lastTime = performance.now();
+        function animate(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+            if (!state.paused) {
+                const effDt = dt * state.simSpeed;
+                for (const b1 of state.beam1Bunches) b1.angle = (b1.angle + 1.65 * effDt) % (Math.PI * 2);
+                for (const b2 of state.beam2Bunches) b2.angle = (b2.angle - 1.65 * effDt + Math.PI * 2) % (Math.PI * 2);
+
+                if (state.colliding) {
+                    const { w, h } = ensureCanvasSize(lhcCanvas, lhcCanvas.parentElement);
+                    const lhcCx = w * 0.60, lhcCy = h * 0.50, lhcR = Math.min(w * 0.31, h * 0.39);
+                    Object.values(EXPERIMENTS_DB).forEach(exp => {
+                        const b1Near = state.beam1Bunches.some(b => Math.abs(Math.atan2(Math.sin(b.angle - exp.angle), Math.cos(b.angle - exp.angle))) < 0.045);
+                        const b2Near = state.beam2Bunches.some(b => Math.abs(Math.atan2(Math.sin(b.angle - exp.angle), Math.cos(b.angle - exp.angle))) < 0.045);
+                        if (b1Near && b2Near) {
+                            const ex = lhcCx + lhcR * Math.cos(exp.angle), ey = lhcCy + lhcR * Math.sin(exp.angle);
+                            if (!state.ipFlashes.some(f => Math.hypot(f.x - ex, f.y - ey) < 10 && f.life > 0.7)) {
+                                state.ipFlashes.push({ x: ex, y: ey, life: 1.0 });
+                                state.simCollisionCount++;
+                                document.getElementById('telSimEvents').textContent = state.simCollisionCount;
+                                if (exp.id === state.selectedExp && state.eventAge > 0.75) generateDetectorEvent();
+                            }
+                        }
+                    });
+                }
+                for (let i = state.ipFlashes.length - 1; i >= 0; i--) { state.ipFlashes[i].life -= effDt * 2.2; if (state.ipFlashes[i].life <= 0) state.ipFlashes.splice(i, 1); }
+                for (let i = state.injectionPackets.length - 1; i >= 0; i--) { state.injectionPackets[i].progress += effDt * 0.42; if (state.injectionPackets[i].progress >= 1.0) state.injectionPackets.splice(i, 1); }
+                state.eventAge += effDt;
+            }
+            drawLHCRing();
+            drawDetectorEventDisplay();
+            requestAnimationFrame(animate);
+        }
+
+        function selectExperiment(expKey) {
+            state.selectedExp = expKey;
+            const exp = EXPERIMENTS_DB[expKey];
+            document.querySelectorAll('.exp-btn').forEach(btn => {
+                const active = btn.dataset.exp === expKey;
+                btn.style.background = active ? 'rgba(56,189,248,0.2)' : '#050811';
+                btn.style.borderColor = active ? '#38bdf8' : '#334155';
+                btn.style.color = active ? '#7dd3fc' : '#94a3b8';
+            });
+            document.getElementById('expPointBadge').textContent = exp.point;
+            document.getElementById('expTitle').textContent = exp.title;
+            document.getElementById('expDesc').textContent = exp.desc;
+            document.getElementById('expMagnet').textContent = exp.magnet;
+            document.getElementById('expFocus').textContent = exp.focus;
+            updatePhysicsAndUI();
+            generateDetectorEvent();
+        }
+
+        document.querySelectorAll('.exp-btn').forEach(btn => btn.addEventListener('click', () => selectExperiment(btn.dataset.exp)));
+        lhcCanvas.addEventListener('click', (e) => {
+            const rect = lhcCanvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            for (const hb of state.expHitboxes) {
+                if (Math.hypot(mx - hb.x, my - hb.y) <= hb.r) { selectExperiment(hb.id); break; }
+            }
+        });
+
+        document.getElementById('modeProtonBtn').addEventListener('click', () => {
+            clearInjectionTimers(); state.particleMode = 'proton'; updatePhysicsAndUI(); generateDetectorEvent();
+        });
+        document.getElementById('modeLeadBtn').addEventListener('click', () => {
+            clearInjectionTimers(); state.particleMode = 'lead'; selectExperiment('ALICE');
+        });
+        document.getElementById('sliderEnergy').addEventListener('input', (e) => { state.beamEnergyTeV = parseFloat(e.target.value); updatePhysicsAndUI(); });
+        document.getElementById('btnInjectFill').addEventListener('click', () => {
+            clearInjectionTimers(); state.beamEnergyTeV = 0.45; document.getElementById('sliderEnergy').value = 0.45; updatePhysicsAndUI();
+            for (let i = 0; i < 4; i++) {
+                const timerId = setTimeout(() => { state.injectionTimers = state.injectionTimers.filter(id => id !== timerId); triggerInjectionChain(); }, i * 250);
+                state.injectionTimers.push(timerId);
+            }
+        });
+        document.getElementById('btnToggleCollide').addEventListener('click', () => {
+            state.colliding = !state.colliding;
+            syncCollideButtonUI();
+            updatePhysicsAndUI();
+        });
+        document.getElementById('btnTriggerEvent').addEventListener('click', generateDetectorEvent);
+        document.getElementById('btnPause').addEventListener('click', (e) => { state.paused = !state.paused; e.target.textContent = state.paused ? 'Riprendi' : 'Pausa'; });
+        document.getElementById('simSpeed').addEventListener('change', (e) => { state.simSpeed = parseFloat(e.target.value); });
+
+        function handleResize() {
+            drawLHCRing();
+            drawDetectorEventDisplay();
+        }
+        window.addEventListener('resize', handleResize);
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(handleResize);
+            ro.observe(lhcCanvas.parentElement);
+            ro.observe(detCanvas.parentElement);
+        }
+
+        function bootSimulation() {
+            initBeams();
+            syncCollideButtonUI();
+            updatePhysicsAndUI();
+            generateDetectorEvent();
+            triggerInjectionChain();
+            handleResize();
+            requestAnimationFrame(animate);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootSimulation);
+        } else {
+            bootSimulation();
+        }
+    </script>
+</body>
+</html>
+```[cite: 17]
+
+Per verificare la modifica, apri il file nel browser e clicca **Collisioni: ATTIVE** / **Ioni Piombo**: il badge deve cambiare stato e il pulsante deve passare da verde a grigio. Vuoi che proceda ora con la **9** (`induzione_elettromagnetica_regola_del_flusso_2.html`)?

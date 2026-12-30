@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dimostrazione Interattiva del Teorema di Earnshaw</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            dark: '#0B0F17',
+                            card: '#151C28',
+                            border: '#2A364F',
+                            pos: '#EF4444',
+                            neg: '#3B82F6',
+                            accent: '#10B981',
+                            gold: '#F59E0B'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MathJax per rendering formule TeX -->
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+    <style>
+        body {
+            background-color: #0B0F17;
+            color: #F3F4F6;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        canvas {
+            touch-action: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #151C28;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2A364F;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3B82F6;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header / Navigazione -->
+    <header class="bg-brand-card border-b border-brand-border py-4 px-6 sticky top-0 z-50 flex flex-wrap justify-between items-center shadow-lg">
+        <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-red-500 to-blue-600 flex items-center justify-center font-bold text-white shadow-md">
+                <i class="fa-solid fa-atom text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-wide text-white">Laboratorio Virtuale: Teorema di Earnshaw</h1>
+                <p class="text-xs text-emerald-400 font-mono">Sistema Puramente Conservativo Senza Attrito (\(\gamma = 0\))</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-3 mt-2 sm:mt-0">
+            <button id="btnInfo" type="button" class="px-3 py-1.5 text-xs bg-brand-border hover:bg-gray-700 text-gray-200 rounded-md transition flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-book-open"></i> Spiegazione Teorica
+            </button>
+            <a href="#controls" class="px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-md transition flex items-center gap-2">
+                <i class="fa-solid fa-sliders"></i> Controlli
+            </a>
+        </div>
+    </header>
+
+    <!-- Layout Principale -->
+    <main class="flex-1 p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-[1800px] mx-auto w-full">
+
+        <!-- Colonna Sinistra: Area Simulazione e Controlli (7 Colonne) -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+
+            <!-- Contenitore Canvas -->
+            <div class="bg-brand-card border border-brand-border rounded-xl p-4 relative flex flex-col shadow-xl overflow-hidden">
+                <div class="flex justify-between items-center mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+                        <h2 class="text-sm font-semibold text-gray-200 uppercase tracking-wider">Piano Elettrostatico Conservativo</h2>
+                    </div>
+                    <div class="text-xs text-gray-400 bg-brand-dark px-3 py-1 rounded-full border border-brand-border font-mono" id="statusBadge">
+                        Stato: <span class="text-amber-400 font-semibold">Equilibrio Precario</span>
+                    </div>
+                </div>
+
+                <!-- Canvas Interattivo -->
+                <div class="relative w-full aspect-square md:aspect-[4/3] bg-brand-dark rounded-lg overflow-hidden border border-brand-border/50 cursor-crosshair">
+                    <canvas id="simCanvas" class="w-full h-full block"></canvas>
+
+                    <!-- Banner Notifica Fuga all'Infinito -->
+                    <div id="escapeBanner" class="absolute inset-0 bg-brand-dark/90 backdrop-blur-md z-20 flex flex-col items-center justify-center p-6 text-center transition-all duration-300 hidden">
+                        <div class="w-16 h-16 bg-red-500/20 text-red-400 rounded-full flex items-center justify-center text-3xl mb-4 border border-red-500/40 animate-bounce">
+                            <i class="fa-solid fa-person-running"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">Carica fuggita all'infinito!</h3>
+                        <p class="text-sm text-gray-300 max-w-md mb-6">
+                            La carica è uscita dall'area visibile a causa dell'instabilità elettrostatica prevista dal <strong class="text-amber-400">Teorema di Earnshaw</strong>.
+                        </p>
+                        <button id="btnBannerReset" type="button" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-lg shadow-lg transition flex items-center gap-2 text-sm cursor-pointer">
+                            <i class="fa-solid fa-rotate-left"></i> Ripristina la Carica al Centro
+                        </button>
+                    </div>
+
+                    <!-- Indicazioni Interattive -->
+                    <div class="absolute bottom-3 left-3 bg-brand-card/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-brand-border text-xs text-gray-300 pointer-events-none flex items-center gap-2">
+                        <i class="fa-solid fa-hand-pointer text-blue-400"></i>
+                        <span>Trascina la carica mobile per perturbarla!</span>
+                    </div>
+
+                    <div class="absolute top-3 right-3 flex flex-col gap-2">
+                        <button id="btnTogglePotential" type="button" title="Mostra/Nascondi Mappa di Potenziale" class="p-2 bg-emerald-600/80 text-white rounded-md border border-emerald-400 transition text-xs flex items-center gap-1.5 shadow-md cursor-pointer">
+                            <i class="fa-solid fa-layer-group"></i>
+                            <span class="hidden sm:inline">Mappa Potenziale</span>
+                        </button>
+                        <button id="btnToggleVectors" type="button" title="Mostra/Nascondi Vettori Forza" class="p-2 bg-blue-600/80 text-white rounded-md border border-blue-400 transition text-xs flex items-center gap-1.5 shadow-md cursor-pointer">
+                            <i class="fa-solid fa-arrows-up-down-left-right text-amber-300"></i>
+                            <span class="hidden sm:inline">Vettori Forze</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barra dei Pulsanti di Controllo -->
+                <div id="controls" class="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <button id="btnToggleSign" type="button" class="py-2.5 px-3 bg-red-600/30 border border-red-500/50 hover:bg-red-600/50 text-red-200 font-semibold rounded-lg transition flex items-center justify-center gap-1.5 text-xs shadow-md cursor-pointer">
+                        <i class="fa-solid fa-plus-minus" id="signIcon"></i>
+                        <span id="signText">Segno: +q</span>
+                    </button>
+                    <button id="btnPlayPause" type="button" class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg transition flex items-center justify-center gap-1.5 text-xs shadow-md cursor-pointer">
+                        <i class="fa-solid fa-pause" id="playIcon"></i>
+                        <span id="playText">Pausa</span>
+                    </button>
+                    <button id="btnReset" type="button" class="py-2.5 px-3 bg-brand-border hover:bg-gray-700 text-gray-200 font-medium rounded-lg transition flex items-center justify-center gap-1.5 text-xs cursor-pointer">
+                        <i class="fa-solid fa-rotate-left"></i> Centra Carica
+                    </button>
+                    <button id="btnClearTrail" type="button" class="py-2.5 px-3 bg-brand-border hover:bg-gray-700 text-gray-200 font-medium rounded-lg transition flex items-center justify-center gap-1.5 text-xs cursor-pointer">
+                        <i class="fa-solid fa-broom"></i> Pulisci Scia
+                    </button>
+                    <button id="btnKick" type="button" class="col-span-2 sm:col-span-1 py-2.5 px-3 bg-red-900/40 hover:bg-red-800/60 text-red-200 border border-red-700/50 font-medium rounded-lg transition flex items-center justify-center gap-1.5 text-xs cursor-pointer">
+                        <i class="fa-solid fa-bolt"></i> Perturbazione
+                    </button>
+                </div>
+            </div>
+
+            <!-- Slider dei Parametri della Simulazione -->
+            <div class="bg-brand-card border border-brand-border rounded-xl p-4 shadow-xl">
+                <h3 class="text-sm font-semibold text-gray-300 mb-3 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-blue-400"></i> Parametri Fisici della Simulazione
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <!-- Velocità Simulazione -->
+                    <div>
+                        <div class="flex justify-between text-gray-300 mb-1">
+                            <label for="sliderSpeed" class="font-medium">Velocità Simulazione:</label>
+                            <span id="valSpeed" class="font-mono text-blue-400">1.0x</span>
+                        </div>
+                        <input type="range" id="sliderSpeed" min="0.1" max="3.0" step="0.1" value="1.0" class="w-full accent-blue-500 bg-brand-dark rounded-lg h-2 cursor-pointer">
+                        <p class="text-[10px] text-gray-400 mt-1">Regola il passo temporale (\(dt\)).</p>
+                    </div>
+
+                    <!-- Magnitudo Carica -->
+                    <div>
+                        <div class="flex justify-between text-gray-300 mb-1">
+                            <label for="sliderCharge" class="font-medium">Magnitudo Carica (\(|q|\)):</label>
+                            <span id="valCharge" class="font-mono text-amber-400">1.0</span>
+                        </div>
+                        <input type="range" id="sliderCharge" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full accent-amber-500 bg-brand-dark rounded-lg h-2 cursor-pointer">
+                        <p class="text-[10px] text-gray-400 mt-1">Valore assoluto della carica mobile.</p>
+                    </div>
+
+                    <!-- Lunghezza Traiettoria -->
+                    <div>
+                        <div class="flex justify-between text-gray-300 mb-1">
+                            <label for="sliderTrail" class="font-medium">Lunghezza Traiettoria:</label>
+                            <span id="valTrail" class="font-mono text-purple-400">500</span>
+                        </div>
+                        <input type="range" id="sliderTrail" min="50" max="1500" step="50" value="500" class="w-full accent-purple-500 bg-brand-dark rounded-lg h-2 cursor-pointer">
+                        <p class="text-[10px] text-gray-400 mt-1">Punti storici della scia memorizzati.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonna Destra: Grafici e Telemetria (5 Colonne) -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+
+            <!-- Pannello Telemetria in Tempo Reale -->
+            <div class="bg-brand-card border border-brand-border rounded-xl p-4 shadow-xl">
+                <h3 class="text-sm font-semibold text-gray-300 mb-3 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-gauge-high text-emerald-400"></i> Telemetria in Tempo Reale
+                </h3>
+                <div class="grid grid-cols-2 gap-3 text-xs font-mono">
+                    <div class="bg-brand-dark p-2.5 rounded-lg border border-brand-border/60">
+                        <span class="text-gray-400 block text-[10px] uppercase">Posizione (x, y)</span>
+                        <span id="telemetryPos" class="text-gray-200 font-semibold text-sm">(0.0, 0.0)</span>
+                    </div>
+                    <div class="bg-brand-dark p-2.5 rounded-lg border border-brand-border/60">
+                        <span class="text-gray-400 block text-[10px] uppercase">Dist. dal Centro (r)</span>
+                        <span id="telemetryDist" class="text-amber-400 font-semibold text-sm">0.0 px</span>
+                    </div>
+                    <div class="bg-brand-dark p-2.5 rounded-lg border border-brand-border/60">
+                        <span class="text-gray-400 block text-[10px] uppercase">Energia Cinetica (K)</span>
+                        <span id="telemetryK" class="text-emerald-400 font-semibold text-sm">0.00 kJ</span>
+                    </div>
+                    <div class="bg-brand-dark p-2.5 rounded-lg border border-brand-border/60">
+                        <span class="text-gray-400 block text-[10px] uppercase">Energia Potenziale (U)</span>
+                        <span id="telemetryU" class="text-blue-400 font-semibold text-sm">0.00 kJ</span>
+                    </div>
+                    <div class="col-span-2 bg-brand-dark p-3 rounded-lg border border-brand-border/60 flex justify-between items-center">
+                        <div>
+                            <span class="text-gray-400 block text-[10px] uppercase flex items-center gap-1">
+                                Energia Meccanica Totale (E = K + U)
+                                <i class="fa-solid fa-shield-halved text-purple-400" title="Perfettamente Conservata"></i>
+                            </span>
+                            <span id="telemetryE" class="text-purple-400 font-bold text-base">0.00 kJ</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[10px] text-gray-400 block uppercase">Forza Risultante |F_tot|</span>
+                            <span id="telemetryF" class="text-amber-400 font-bold text-sm">0.00 kN</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grafico dell'Energia -->
+            <div class="bg-brand-card border border-brand-border rounded-xl p-4 shadow-xl flex-1 flex flex-col">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line text-purple-400"></i> Grafico Conservazione dell'Energia
+                    </h3>
+                    <span class="text-[10px] text-emerald-400 font-mono font-medium">E = Costante</span>
+                </div>
+                <div class="relative flex-1 min-h-[220px] w-full bg-brand-dark/50 rounded-lg p-2 border border-brand-border/40">
+                    <canvas id="chartCanvas"></canvas>
+                </div>
+                <div class="flex justify-center gap-4 mt-3 text-[11px]">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-1 bg-emerald-400 rounded-full inline-block"></span>
+                        <span class="text-gray-300">Cinetica (K)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-1 bg-blue-400 rounded-full inline-block"></span>
+                        <span class="text-gray-300">Potenziale (U)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-1 bg-purple-400 rounded-full inline-block"></span>
+                        <span class="text-gray-300">Totale (E)</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modale Spiegazione Didattica sul Teorema di Earnshaw -->
+    <div id="infoModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-brand-card border border-brand-border rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-brand-border flex justify-between items-center bg-brand-dark/50">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-graduation-cap text-blue-400"></i> Il Teorema di Earnshaw &amp; L'Equilibrio Elettrostatico
+                </h2>
+                <button id="btnCloseModal" type="button" class="text-gray-400 hover:text-white text-xl p-1 rounded-lg transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-gray-300 leading-relaxed font-sans">
+                <div class="bg-blue-950/40 border-l-4 border-blue-500 p-4 rounded-r-lg">
+                    <h3 class="font-bold text-blue-300 text-base mb-1">Enunciato del Teorema (Samuel Earnshaw, 1842)</h3>
+                    <p class="text-gray-200">
+                        <em>"Un insieme stazionario di cariche elettriche puntiformi non può mai essere mantenuto in una configurazione di equilibrio stabile puramente da forze elettrostatiche."</em>
+                    </p>
+                </div>
+
+                <h4 class="font-bold text-white text-base pt-2 flex items-center gap-2">
+                    <i class="fa-solid fa-calculator text-emerald-400"></i> Spiegazione Matematica e Fisica
+                </h4>
+                <p>
+                    Affinché un punto \(\mathbf{r}_0\) costituisca un punto di <strong>equilibrio stabile</strong> per una carica libera \(q\), l'energia potenziale elettrostatica \(U(\mathbf{r}) = q V(\mathbf{r})\) dovrebbe possedere un <strong>minimo locale stretto</strong> in \(\mathbf{r}_0\).
+                </p>
+                <p>
+                    In una regione priva di altre cariche libere, il potenziale elettrico soddisfa l'<strong>Equazione di Laplace</strong> (derivata dalla Prima Legge di Maxwell \(\nabla \cdot \mathbf{E} = 0\)):
+                </p>
+                <div class="bg-brand-dark p-3 rounded-lg text-center font-mono text-blue-400 text-base border border-brand-border">
+                    $$\nabla^2 V = \frac{\partial^2 V}{\partial x^2} + \frac{\partial^2 V}{\partial y^2} + \frac{\partial^2 V}{\partial z^2} = 0$$
+                </div>
+                <p>
+                    Poiché la somma delle curvature (laplaciano) della superficie di potenziale è sempre pari a zero (\(\nabla^2 V = 0\)), è matematicamente impossibile che tutte le curvature abbiano lo stesso segno positivo. Di conseguenza:
+                </p>
+                <ul class="list-disc list-inside space-y-1.5 pl-2 text-gray-200">
+                    <li>Con una carica centrale positiva <strong>+q</strong>, il centro del triangolo è un <strong>punto di sella</strong> (attratto lungo alcune direzioni, respinto lungo altre).</li>
+                    <li>Con una carica centrale negativa <strong>-q</strong>, il centro è un <strong>massimo locale di energia potenziale</strong> (respinto in tutte le direzioni dai vertici anch'essi negativi).</li>
+                </ul>
+            </div>
+
+            <div class="px-6 py-3 border-t border-brand-border bg-brand-dark/50 flex justify-end">
+                <button id="btnDismissModal" type="button" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg transition cursor-pointer">
+                    Ho Capito, Torna alla Simulazione
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script di Logica Fisica e Interattività -->
+    <script>
+        const config = {
+            k: 80000,
+            qVertex: -1.0,
+            qCenterMag: 1.0,
+            qSign: 1,
+            mass: 1.0,
+            timeStep: 0.16,
+            speedFactor: 1.0,
+            subSteps: 4,
+            showVectors: true,
+            showPotentialMap: true,
+            maxTrailPoints: 500
+        };
+
+        function getQCenter() {
+            return config.qSign * config.qCenterMag;
+        }
+
+        let isRunning = true;
+        let isDragging = false;
+        let isEscaped = false;
+        let hasInitializedPos = false;
+
+        let pos = { x: 0, y: 0 };
+        let vel = { x: 0, y: 0 };
+        let acc = { x: 0, y: 0 };
+
+        let trail = [];
+        let fixedCharges = [];
+        let triangleRadius = 180;
+        let centerPos = { x: 0, y: 0 };
+
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        let canvasWidth = 0;
+        let canvasHeight = 0;
+        let dpr = 1;
+
+        const heatmapCanvas = document.createElement('canvas');
+        const heatmapCtx = heatmapCanvas.getContext('2d');
+        let heatmapDirty = true;
+
+        let energyChart = null;
+        const maxChartPoints = 120;
+        let chartTime = 0;
+
+        const btnToggleSign = document.getElementById('btnToggleSign');
+        const signText = document.getElementById('signText');
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const playIcon = document.getElementById('playIcon');
+        const playText = document.getElementById('playText');
+        const btnReset = document.getElementById('btnReset');
+        const btnClearTrail = document.getElementById('btnClearTrail');
+        const btnKick = document.getElementById('btnKick');
+        const btnTogglePotential = document.getElementById('btnTogglePotential');
+        const btnToggleVectors = document.getElementById('btnToggleVectors');
+        const escapeBanner = document.getElementById('escapeBanner');
+        const btnBannerReset = document.getElementById('btnBannerReset');
+
+        const sliderSpeed = document.getElementById('sliderSpeed');
+        const sliderCharge = document.getElementById('sliderCharge');
+        const sliderTrail = document.getElementById('sliderTrail');
+
+        const valSpeed = document.getElementById('valSpeed');
+        const valCharge = document.getElementById('valCharge');
+        const valTrail = document.getElementById('valTrail');
+
+        const telemetryPos = document.getElementById('telemetryPos');
+        const telemetryDist = document.getElementById('telemetryDist');
+        const telemetryK = document.getElementById('telemetryK');
+        const telemetryU = document.getElementById('telemetryU');
+        const telemetryE = document.getElementById('telemetryE');
+        const telemetryF = document.getElementById('telemetryF');
+        const statusBadge = document.getElementById('statusBadge');
+
+        const infoModal = document.getElementById('infoModal');
+        const btnInfo = document.getElementById('btnInfo');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnDismissModal = document.getElementById('btnDismissModal');
+
+        function setPlayPauseButtonUI(running) {
+            if (running) {
+                playIcon.className = 'fa-solid fa-pause';
+                playText.textContent = 'Pausa';
+                btnPlayPause.className = 'py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg transition flex items-center justify-center gap-1.5 text-xs shadow-md cursor-pointer';
+            } else {
+                playIcon.className = 'fa-solid fa-play';
+                playText.textContent = 'Riprendi';
+                btnPlayPause.className = 'py-2.5 px-3 bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded-lg transition flex items-center justify-center gap-1.5 text-xs shadow-md cursor-pointer';
+            }
+        }
+
+        function setPotentialButtonUI() {
+            if (config.showPotentialMap) {
+                btnTogglePotential.className = 'p-2 bg-emerald-600/80 text-white rounded-md border border-emerald-400 transition text-xs flex items-center gap-1.5 shadow-md cursor-pointer';
+            } else {
+                btnTogglePotential.className = 'p-2 bg-brand-card/90 hover:bg-brand-border text-gray-400 rounded-md border border-brand-border transition text-xs flex items-center gap-1.5 shadow-md cursor-pointer';
+            }
+        }
+
+        function setVectorsButtonUI() {
+            if (config.showVectors) {
+                btnToggleVectors.className = 'p-2 bg-blue-600/80 text-white rounded-md border border-blue-400 transition text-xs flex items-center gap-1.5 shadow-md cursor-pointer';
+            } else {
+                btnToggleVectors.className = 'p-2 bg-brand-card/90 hover:bg-brand-border text-gray-400 rounded-md border border-brand-border transition text-xs flex items-center gap-1.5 shadow-md cursor-pointer';
+            }
+        }
+
+        function resetChartData() {
+            chartTime = 0;
+            if (!energyChart) return;
+            energyChart.data.labels = [];
+            energyChart.data.datasets.forEach(ds => { ds.data = []; });
+            energyChart.update('none');
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvasWidth = Math.max(200, rect.width);
+            canvasHeight = Math.max(200, rect.height);
+
+            canvas.width = Math.round(canvasWidth * dpr);
+            canvas.height = Math.round(canvasHeight * dpr);
+
+            const prevCenter = { ...centerPos };
+            centerPos = { x: canvasWidth / 2, y: canvasHeight / 2 };
+            triangleRadius = Math.min(canvasWidth, canvasHeight) * 0.32;
+
+            fixedCharges = [];
+            for (let i = 0; i < 3; i++) {
+                const angle = -Math.PI / 2 + (i * 2 * Math.PI / 3);
+                fixedCharges.push({
+                    x: centerPos.x + triangleRadius * Math.cos(angle),
+                    y: centerPos.y + triangleRadius * Math.sin(angle),
+                    q: config.qVertex
+                });
+            }
+
+            if (!hasInitializedPos) {
+                pos = { x: centerPos.x, y: centerPos.y };
+                hasInitializedPos = true;
+            } else if (prevCenter.x > 0 && prevCenter.y > 0) {
+                const dx = centerPos.x - prevCenter.x;
+                const dy = centerPos.y - prevCenter.y;
+                pos.x += dx;
+                pos.y += dy;
+                trail = trail.map(pt => ({ x: pt.x + dx, y: pt.y + dy }));
+            }
+
+            heatmapDirty = true;
+        }
+
+        function resetCentralCharge() {
+            pos = { x: centerPos.x, y: centerPos.y };
+            vel = { x: 0, y: 0 };
+            acc = { x: 0, y: 0 };
+            trail = [];
+            isEscaped = false;
+            hasInitializedPos = true;
+            escapeBanner.classList.add('hidden');
+            resetChartData();
+            isRunning = true;
+            setPlayPauseButtonUI(true);
+        }
+
+        function getElectrostaticForceAndPotential(pX, pY) {
+            let Fx = 0;
+            let Fy = 0;
+            let U = 0;
+            const softeningSq = 120;
+            const qC = getQCenter();
+
+            for (const fc of fixedCharges) {
+                const dx = pX - fc.x;
+                const dy = pY - fc.y;
+                const rSq = dx * dx + dy * dy + softeningSq;
+                const r = Math.sqrt(rSq);
+
+                const forceMag = (config.k * qC * fc.q) / rSq;
+                Fx += forceMag * (dx / r);
+                Fy += forceMag * (dy / r);
+                U += (config.k * qC * fc.q) / r;
+            }
+
+            return { Fx, Fy, U };
+        }
+
+        function generatePotentialHeatmap() {
+            if (!heatmapDirty) return;
+
+            heatmapCanvas.width = Math.max(40, Math.floor(canvasWidth / 4));
+            heatmapCanvas.height = Math.max(40, Math.floor(canvasHeight / 4));
+            const w = heatmapCanvas.width;
+            const h = heatmapCanvas.height;
+
+            const imgData = heatmapCtx.createImageData(w, h);
+            const data = imgData.data;
+
+            const scaleX = canvasWidth / w;
+            const scaleY = canvasHeight / h;
+
+            let minU = Infinity;
+            let maxU = -Infinity;
+            const uValues = new Float32Array(w * h);
+            const qC = getQCenter();
+
+            for (let y = 0; y < h; y++) {
+                const realY = y * scaleY;
+                for (let x = 0; x < w; x++) {
+                    const realX = x * scaleX;
+                    let U = 0;
+                    for (const fc of fixedCharges) {
+                        const dx = realX - fc.x;
+                        const dy = realY - fc.y;
+                        const r = Math.sqrt(dx * dx + dy * dy + 150);
+                        U += (config.k * qC * fc.q) / r;
+                    }
+                    const idx = y * w + x;
+                    uValues[idx] = U;
+                    if (U < minU) minU = U;
+                    if (U > maxU) maxU = U;
+                }
+            }
+
+            const span = maxU - minU || 1;
+            for (let i = 0; i < uValues.length; i++) {
+                const norm = (uValues[i] - minU) / span;
+                const pixelIdx = i * 4;
+                if (config.qSign > 0) {
+                    data[pixelIdx]     = Math.floor(255 * Math.pow(norm, 2.5));
+                    data[pixelIdx + 1] = Math.floor(180 * Math.sin(norm * Math.PI));
+                    data[pixelIdx + 2] = Math.floor(220 * (1 - norm));
+                } else {
+                    data[pixelIdx]     = Math.floor(200 * (1 - norm));
+                    data[pixelIdx + 1] = Math.floor(160 * Math.pow(norm, 1.5));
+                    data[pixelIdx + 2] = Math.floor(255 * norm);
+                }
+                data[pixelIdx + 3] = 90;
+            }
+
+            heatmapCtx.putImageData(imgData, 0, 0);
+            heatmapDirty = false;
+        }
+
+        function updatePhysics() {
+            if (!isRunning || isDragging || isEscaped) return;
+
+            const totalDt = config.timeStep * config.speedFactor;
+            const dt = totalDt / config.subSteps;
+
+            for (let s = 0; s < config.subSteps; s++) {
+                const { Fx, Fy } = getElectrostaticForceAndPotential(pos.x, pos.y);
+                acc.x = Fx / config.mass;
+                acc.y = Fy / config.mass;
+
+                pos.x += vel.x * dt + 0.5 * acc.x * dt * dt;
+                pos.y += vel.y * dt + 0.5 * acc.y * dt * dt;
+
+                const nextRes = getElectrostaticForceAndPotential(pos.x, pos.y);
+                const nextAccX = nextRes.Fx / config.mass;
+                const nextAccY = nextRes.Fy / config.mass;
+
+                vel.x += 0.5 * (acc.x + nextAccX) * dt;
+                vel.y += 0.5 * (acc.y + nextAccY) * dt;
+            }
+
+            trail.push({ x: pos.x, y: pos.y });
+            while (trail.length > config.maxTrailPoints) {
+                trail.shift();
+            }
+
+            const margin = 25;
+            if (pos.x < -margin || pos.x > canvasWidth + margin || pos.y < -margin || pos.y > canvasHeight + margin) {
+                isEscaped = true;
+                isRunning = false;
+                setPlayPauseButtonUI(false);
+                escapeBanner.classList.remove('hidden');
+                statusBadge.innerHTML = 'Stato: <span class="text-red-500 font-bold">FUGGITA ALL\'INFINITO</span>';
+            }
+        }
+
+        function drawArrow(fromX, fromY, toX, toY, color, width = 2.5, isDashed = false) {
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const len = Math.hypot(dx, dy);
+            if (len < 1) return;
+
+            const headLen = Math.min(12, Math.max(8, len * 0.25));
+            const angle = Math.atan2(dy, dx);
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = width;
+            ctx.setLineDash(isDashed ? [5, 4] : []);
+
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI / 6), toY - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI / 6), toY - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function render() {
+            ctx.save();
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+            if (config.showPotentialMap) {
+                generatePotentialHeatmap();
+                ctx.drawImage(heatmapCanvas, 0, 0, canvasWidth, canvasHeight);
+            }
+
+            if (fixedCharges.length === 3) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.moveTo(fixedCharges[0].x, fixedCharges[0].y);
+                ctx.lineTo(fixedCharges[1].x, fixedCharges[1].y);
+                ctx.lineTo(fixedCharges[2].x, fixedCharges[2].y);
+                ctx.closePath();
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.6)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(centerPos.x, centerPos.y, 8, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            if (trail.length > 1) {
+                ctx.save();
+                const trailColor = config.qSign > 0 ? '239, 68, 68' : '59, 130, 246';
+                for (let i = 1; i < trail.length; i++) {
+                    const alpha = i / trail.length;
+                    ctx.beginPath();
+                    ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+                    ctx.lineTo(trail[i].x, trail[i].y);
+                    ctx.strokeStyle = `rgba(${trailColor}, ${alpha * 0.8})`;
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            fixedCharges.forEach((fc) => {
+                ctx.save();
+                const grad = ctx.createRadialGradient(fc.x, fc.y, 5, fc.x, fc.y, 25);
+                grad.addColorStop(0, 'rgba(59, 130, 246, 0.8)');
+                grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(fc.x, fc.y, 25, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#3B82F6';
+                ctx.beginPath();
+                ctx.arc(fc.x, fc.y, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#60A5FA';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('-', fc.x, fc.y - 1);
+                ctx.restore();
+            });
+
+            const { Fx, Fy, U } = getElectrostaticForceAndPotential(pos.x, pos.y);
+
+            if (config.showVectors && !isEscaped) {
+                const qC = getQCenter();
+
+                fixedCharges.forEach(fc => {
+                    const dx = pos.x - fc.x;
+                    const dy = pos.y - fc.y;
+                    const rSq = dx * dx + dy * dy + 120;
+                    const r = Math.sqrt(rSq);
+                    const forceMag = (config.k * qC * fc.q) / rSq;
+
+                    const componentFx = forceMag * (dx / r);
+                    const componentFy = forceMag * (dy / r);
+
+                    const compLen = Math.hypot(componentFx, componentFy);
+                    if (compLen > 0.01) {
+                        const targetLen = Math.min(Math.max(compLen * 0.08, 15), 90);
+                        const scale = targetLen / compLen;
+                        drawArrow(
+                            pos.x, pos.y,
+                            pos.x + componentFx * scale,
+                            pos.y + componentFy * scale,
+                            'rgba(147, 197, 253, 0.75)',
+                            2,
+                            true
+                        );
+                    }
+                });
+
+                const netF = Math.hypot(Fx, Fy);
+                if (netF > 0.01) {
+                    const targetNetLen = Math.min(Math.max(netF * 0.09, 20), 120);
+                    const netScale = targetNetLen / netF;
+
+                    drawArrow(
+                        pos.x, pos.y,
+                        pos.x + Fx * netScale,
+                        pos.y + Fy * netScale,
+                        '#F59E0B',
+                        3.5,
+                        false
+                    );
+                }
+            }
+
+            if (!isEscaped) {
+                ctx.save();
+                const mainColorRgb = config.qSign > 0 ? '239, 68, 68' : '59, 130, 246';
+                const mainHex = config.qSign > 0 ? '#EF4444' : '#3B82F6';
+                const borderHex = config.qSign > 0 ? '#FCA5A5' : '#93C5FD';
+
+                const posGrad = ctx.createRadialGradient(pos.x, pos.y, 5, pos.x, pos.y, 30);
+                posGrad.addColorStop(0, `rgba(${mainColorRgb}, 0.9)`);
+                posGrad.addColorStop(1, `rgba(${mainColorRgb}, 0)`);
+                ctx.fillStyle = posGrad;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 30, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = mainHex;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = borderHex;
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(config.qSign > 0 ? '+' : '-', pos.x, pos.y - (config.qSign > 0 ? 0 : 1));
+                ctx.restore();
+            }
+
+            ctx.restore();
+            updateTelemetry(Fx, Fy, U);
+        }
+
+        function updateTelemetry(Fx, Fy, U) {
+            const relX = (pos.x - centerPos.x).toFixed(1);
+            const relY = (centerPos.y - pos.y).toFixed(1);
+            const dist = Math.hypot(pos.x - centerPos.x, pos.y - centerPos.y).toFixed(1);
+
+            const speedSq = vel.x * vel.x + vel.y * vel.y;
+            const K = 0.5 * config.mass * speedSq;
+            const totalE = K + U;
+            const netF = Math.hypot(Fx, Fy);
+
+            telemetryPos.textContent = `(${relX}, ${relY})`;
+            telemetryDist.textContent = `${dist} px`;
+            telemetryK.textContent = `${(K / 1000).toFixed(2)} kJ`;
+            telemetryU.textContent = `${(U / 1000).toFixed(2)} kJ`;
+            telemetryE.textContent = `${(totalE / 1000).toFixed(2)} kJ`;
+            telemetryF.textContent = `${(netF / 1000).toFixed(2)} kN`;
+
+            if (!isEscaped) {
+                if (parseFloat(dist) < 5 && speedSq < 2) {
+                    if (config.qSign > 0) {
+                        statusBadge.innerHTML = 'Stato: <span class="text-amber-400 font-semibold">Equilibrio Precario (Punto di Sella)</span>';
+                    } else {
+                        statusBadge.innerHTML = 'Stato: <span class="text-amber-400 font-semibold">Equilibrio Precario (Massimo Locale)</span>';
+                    }
+                } else if (parseFloat(dist) > triangleRadius * 1.2) {
+                    statusBadge.innerHTML = 'Stato: <span class="text-red-400 font-semibold">FUGA IN CORSO (Instabile)</span>';
+                } else {
+                    statusBadge.innerHTML = 'Stato: <span class="text-blue-400 font-semibold">Moto Dinamico Conservativo</span>';
+                }
+            }
+
+            if (isRunning && !isDragging && energyChart && !isEscaped) {
+                chartTime += config.timeStep * config.speedFactor;
+                energyChart.data.labels.push(chartTime.toFixed(1));
+                energyChart.data.datasets[0].data.push(K / 1000);
+                energyChart.data.datasets[1].data.push(U / 1000);
+                energyChart.data.datasets[2].data.push(totalE / 1000);
+
+                if (energyChart.data.labels.length > maxChartPoints) {
+                    energyChart.data.labels.shift();
+                    energyChart.data.datasets[0].data.shift();
+                    energyChart.data.datasets[1].data.shift();
+                    energyChart.data.datasets[2].data.shift();
+                }
+                energyChart.update('none');
+            }
+        }
+
+        function initChart() {
+            const ctxChart = document.getElementById('chartCanvas').getContext('2d');
+            energyChart = new Chart(ctxChart, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        { label: 'Cinetica (K)', data: [], borderColor: '#10B981', borderWidth: 2, pointRadius: 0, tension: 0.2 },
+                        { label: 'Potenziale (U)', data: [], borderColor: '#3B82F6', borderWidth: 2, pointRadius: 0, tension: 0.2 },
+                        { label: 'Meccanica Totale (E)', data: [], borderColor: '#A855F7', borderWidth: 2.5, pointRadius: 0, tension: 0.2 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    scales: {
+                        x: { display: false },
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#9CA3AF', font: { size: 10 } }
+                        }
+                    },
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } }
+                }
+            });
+        }
+
+        function getCanvasCoords(evt) {
+            const rect = canvas.getBoundingClientRect();
+            const touch = evt.touches && evt.touches[0] ? evt.touches[0] : (evt.changedTouches && evt.changedTouches[0] ? evt.changedTouches[0] : null);
+            const clientX = touch ? touch.clientX : evt.clientX;
+            const clientY = touch ? touch.clientY : evt.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function onPointerDown(evt) {
+            if (isEscaped) return;
+            const coords = getCanvasCoords(evt);
+            const dist = Math.hypot(coords.x - pos.x, coords.y - pos.y);
+            if (dist < 35) {
+                isDragging = true;
+                vel = { x: 0, y: 0 };
+                pos.x = coords.x;
+                pos.y = coords.y;
+                trail = [];
+            }
+        }
+
+        function onPointerMove(evt) {
+            if (!isDragging || isEscaped) return;
+            const coords = getCanvasCoords(evt);
+            pos.x = coords.x;
+            pos.y = coords.y;
+            vel = { x: 0, y: 0 };
+        }
+
+        function onPointerUp() {
+            isDragging = false;
+        }
+
+        function registerEvents() {
+            window.addEventListener('resize', resizeCanvas);
+
+            canvas.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+
+            canvas.addEventListener('touchstart', onPointerDown, { passive: true });
+            window.addEventListener('touchmove', onPointerMove, { passive: true });
+            window.addEventListener('touchend', onPointerUp);
+
+            btnToggleSign.addEventListener('click', () => {
+                config.qSign *= -1;
+                heatmapDirty = true;
+                if (config.qSign > 0) {
+                    signText.textContent = 'Segno: +q';
+                    btnToggleSign.className = 'py-2.5 px-3 bg-red-600/30 border border-red-500/50 hover:bg-red-600/50 text-red-200 font-semibold rounded-lg transition flex items-center justify-center gap-1.5 text-xs shadow-md cursor-pointer';
+                } else {
+                    signText.textContent = 'Segno: -q';
+                    btnToggleSign.className = 'py-2.5 px-3 bg-blue-600/30 border border-blue-500/50 hover:bg-blue-600/50 text-blue-200 font-semibold rounded-lg transition flex items-center justify-center gap-1.5 text-xs shadow-md cursor-pointer';
+                }
+            });
+
+            btnPlayPause.addEventListener('click', () => {
+                if (isEscaped) return;
+                isRunning = !isRunning;
+                setPlayPauseButtonUI(isRunning);
+            });
+
+            btnReset.addEventListener('click', resetCentralCharge);
+            btnBannerReset.addEventListener('click', resetCentralCharge);
+
+            btnClearTrail.addEventListener('click', () => { trail = []; });
+
+            btnKick.addEventListener('click', () => {
+                if (isEscaped) return;
+                vel.x += (Math.random() - 0.5) * 8;
+                vel.y += (Math.random() - 0.5) * 8;
+            });
+
+            btnTogglePotential.addEventListener('click', () => {
+                config.showPotentialMap = !config.showPotentialMap;
+                setPotentialButtonUI();
+            });
+
+            btnToggleVectors.addEventListener('click', () => {
+                config.showVectors = !config.showVectors;
+                setVectorsButtonUI();
+            });
+
+            sliderSpeed.addEventListener('input', (e) => {
+                config.speedFactor = parseFloat(e.target.value);
+                valSpeed.textContent = `${config.speedFactor.toFixed(1)}x`;
+            });
+
+            sliderCharge.addEventListener('input', (e) => {
+                config.qCenterMag = parseFloat(e.target.value);
+                valCharge.textContent = config.qCenterMag.toFixed(1);
+                heatmapDirty = true;
+            });
+
+            sliderTrail.addEventListener('input', (e) => {
+                config.maxTrailPoints = parseInt(e.target.value, 10);
+                valTrail.textContent = config.maxTrailPoints;
+            });
+
+            const showModal = () => {
+                infoModal.classList.remove('hidden');
+                setTimeout(() => infoModal.classList.remove('opacity-0'), 10);
+            };
+
+            const hideModal = () => {
+                infoModal.classList.add('opacity-0');
+                setTimeout(() => infoModal.classList.add('hidden'), 300);
+            };
+
+            btnInfo.addEventListener('click', showModal);
+            btnCloseModal.addEventListener('click', hideModal);
+            btnDismissModal.addEventListener('click', hideModal);
+            infoModal.addEventListener('click', (e) => {
+                if (e.target === infoModal) hideModal();
+            });
+        }
+
+        function animateLoop() {
+            updatePhysics();
+            render();
+            requestAnimationFrame(animateLoop);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            resizeCanvas();
+            initChart();
+            registerEvents();
+            setPotentialButtonUI();
+            setVectorsButtonUI();
+            resetCentralCharge();
+            animateLoop();
+        });
+    </script>
+</body>
+</html>

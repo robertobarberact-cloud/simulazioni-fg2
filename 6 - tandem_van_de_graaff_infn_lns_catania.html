@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMP Tandem Van de Graaff — INFN-LNS Catania</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #e2e8f0; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        input[type=range] { -webkit-appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #38bdf8; cursor: pointer; margin-top: -6px; box-shadow: 0 0 8px rgba(56, 189, 248, 0.6); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500/30">
+
+    <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25 border border-sky-400/30">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">SMP Tandem Van de Graaff (15 MV)</h1>
+                        <span class="hidden md:inline-block px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">INFN — LNS Catania</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Console di controllo: Sorgente SNICS &bull; Laddertron in SF₆ &bull; Stripper &bull; Linea Sale / Ciclotrone K800</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btnInjectSingle" type="button" class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-md shadow-sky-600/20 cursor-pointer">
+                    Inietta Ione
+                </button>
+                <button id="btnInjectBurst" type="button" class="px-3 py-2 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 active:scale-95 text-white text-xs sm:text-sm font-medium transition border border-indigo-400/30 cursor-pointer" title="Inietta un pacchetto di 12 ioni">
+                    Pacchetto (12)
+                </button>
+                <button id="btnToggleBeam" type="button" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 cursor-pointer">
+                    <span id="beamIndicator" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    Fascio Continuo
+                </button>
+                <button id="btnPause" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs sm:text-sm font-medium transition cursor-pointer">
+                    Pausa
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div class="lg:col-span-8 flex flex-col gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl relative overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+                    <div class="flex items-center gap-4 text-xs">
+                        <span class="flex items-center gap-1.5 text-sky-400 font-medium">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
+                            Ione Negativo (q = -1)
+                        </span>
+                        <span class="flex items-center gap-1.5 text-rose-400 font-medium">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+                            Ione Positivo (q = +<span id="legendQOut">5</span>)
+                        </span>
+                        <span class="hidden sm:flex items-center gap-1.5 text-amber-400 font-medium">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+                            Elettroni strappati
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-400">
+                        <span class="hidden md:inline font-mono text-[11px] text-amber-400/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded">Gas Isolante: SF₆ (6.5 atm)</span>
+                        <span>Velocità sim.:</span>
+                        <select id="simSpeed" class="bg-slate-800 border border-slate-700 rounded px-2 py-0.5 text-slate-200 focus:outline-none">
+                            <option value="0.5">0.5x (Rallentata)</option>
+                            <option value="1" selected>1.0x (Normale)</option>
+                            <option value="2">2.0x (Veloce)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="canvasContainer" class="w-full h-[335px] sm:h-[400px] rounded-xl bg-slate-950 border border-slate-800/80 relative">
+                    <canvas id="acceleratorCanvas" class="w-full h-full block rounded-xl"></canvas>
+                </div>
+
+                <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-400 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/60">
+                    <div><strong class="text-sky-400">1. SNICS &rarr; Terminale:</strong> Lo ione negativo X⁻ è attratto verso +V<sub>T</sub>.</div>
+                    <div><strong class="text-amber-400">2. Stripper LNS:</strong> Foglio di Carbonio o Gas strappa elettroni &rarr; X<sup>q+</sup>.</div>
+                    <div><strong class="text-rose-400">3. Analizzatore 90°:</strong> Selezione rigidità magnetica B&rho;.</div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Telemetria Fascio &amp; Ottica Magnetica INFN-LNS</h2>
+                    <span id="livePhaseBadge" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-slate-800 text-slate-300 border border-slate-700">Pronto all'iniezione</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                    <div class="bg-slate-950/90 border border-sky-900/50 rounded-xl p-3">
+                        <div class="text-[11px] font-medium text-sky-400 uppercase tracking-wide">1. Energia allo Stripper</div>
+                        <div class="mt-1 flex items-baseline gap-1.5">
+                            <span id="telEnergyStripper" class="text-2xl font-bold font-mono text-white">14.15</span>
+                            <span class="text-xs font-mono text-sky-400">MeV</span>
+                            <span class="ml-auto text-[11px] font-mono text-slate-400" id="telEnergyStripperPerU">0.88 MeV/u</span>
+                        </div>
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>v = <span id="telVelStripper" class="text-slate-200">0.00</span> m/s</span>
+                            <span id="telBetaStripper" class="text-sky-400/80">0.0% c</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/90 border border-rose-900/50 rounded-xl p-3">
+                        <div class="text-[11px] font-medium text-rose-400 uppercase tracking-wide">2. Energia Finale (Uscita Tandem)</div>
+                        <div class="mt-1 flex items-baseline gap-1.5">
+                            <span id="telEnergyFinal" class="text-2xl font-bold font-mono text-emerald-400">98.12</span>
+                            <span class="text-xs font-mono text-emerald-400">MeV</span>
+                            <span class="ml-auto text-[11px] font-mono text-emerald-300/80" id="telEnergyFinalPerU">6.13 MeV/u</span>
+                        </div>
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>v = <span id="telVelFinal" class="text-slate-200">0.00</span> m/s</span>
+                            <span id="telBetaFinal" class="text-rose-400/80">0.0% c</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/90 border border-emerald-900/40 rounded-xl p-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[11px] font-medium text-emerald-400 uppercase tracking-wide">3. Ottica Magnetica &amp; Live</span>
+                            <span class="text-[10px] font-mono text-amber-300">E<sub>live</sub>: <strong id="telLiveEnergy">0.00</strong> MeV</span>
+                        </div>
+                        <div class="mt-1 flex items-baseline gap-2">
+                            <span class="text-xs text-slate-400 font-mono">B&rho;:</span>
+                            <span id="telMagneticRigidity" class="text-xl font-bold font-mono text-amber-300">0.95</span>
+                            <span class="text-xs font-mono text-amber-300">T·m</span>
+                            <span class="ml-auto text-[11px] font-mono text-slate-300">B<sub>90°</sub>: <strong id="telBField" class="text-white">0.76</strong> T</span>
+                        </div>
+                        <div class="mt-1 text-[11px] font-mono text-slate-300 truncate">
+                            Ione: <span id="telLiveSpecies" class="font-bold text-sky-400">¹⁶O⁻ (9 e⁻)</span>
+                        </div>
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>Carica: <span id="telLiveCharge" class="text-white font-bold">-1 e</span></span>
+                            <span>Guadagno: <span id="telGainFactor" class="text-emerald-400">6.9x</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-2.5">
+                    <div class="flex flex-wrap justify-between items-center gap-1 text-[11px] text-slate-400 mb-1 px-1">
+                        <span>Profilo Assiale (Sorgente SNICS &rarr; Bersaglio)</span>
+                        <span class="font-mono text-slate-500">Pendenza 2° stadio = <span id="slopeRatioText" class="text-rose-400">6x</span> pendenza 1° stadio</span>
+                    </div>
+                    <div class="w-full h-[125px]">
+                        <canvas id="energyProfileCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-4 flex flex-col gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">1. Sorgente SNICS (Cs Sputtering)</h3>
+                <select id="speciesSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-medium focus:outline-none focus:border-sky-500 transition">
+                    <option value="H">¹H — Protone (Z = 1, A = 1.008 u)</option>
+                    <option value="C">¹²C — Carbonio-12 (Z = 6, A = 12.000 u)</option>
+                    <option value="O" selected>¹⁶O — Ossigeno-16 (Z = 8, A = 15.995 u)</option>
+                    <option value="Si">²⁸Si — Silicio-28 (Z = 14, A = 27.977 u)</option>
+                    <option value="Ca">⁴⁰Ca — Calcio-40 (Z = 20, A = 39.963 u)</option>
+                    <option value="Ni">⁵⁸Ni — Nichel-58 (Z = 28, A = 57.935 u)</option>
+                    <option value="Au">¹⁹⁷Au — Oro-197 (Z = 79, A = 196.967 u)</option>
+                </select>
+                <div class="mt-3 p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                    <div>
+                        <div class="text-slate-400">Neutro (<span id="neutralElecCount">8</span> e⁻) &rarr; Ione:</div>
+                        <div class="font-mono text-sm font-bold text-sky-400 mt-0.5" id="sourceIonLabel">¹⁶O⁻ (+1 e⁻ extra)</div>
+                    </div>
+                    <div class="text-right font-mono">
+                        <div class="text-slate-400">Elettroni: <span id="sourceElecCount" class="text-white font-bold">9</span></div>
+                        <div class="text-slate-400">Carica: <span class="text-sky-400 font-bold">-1 e</span></div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-400">Energia Iniezione SNICS:</span>
+                        <span class="font-mono font-semibold text-slate-200"><span id="valVinj">150</span> keV (<span id="valVinjMV">0.15</span> MV)</span>
+                    </div>
+                    <input type="range" id="sliderVinj" min="50" max="250" step="10" value="150" class="w-full">
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">2. Terminale SMP (+V<sub>T</sub>)</h3>
+                    <span class="text-[10px] font-mono text-amber-300/80">Max LNS: 15.0 MV</span>
+                </div>
+                <div class="flex justify-between items-baseline mb-1.5">
+                    <label class="text-xs text-slate-400">Tensione Operativa:</label>
+                    <div class="font-mono text-lg font-bold text-amber-400">+<span id="valVT">14.0</span> <span class="text-xs font-normal">MV</span></div>
+                </div>
+                <input type="range" id="sliderVT" min="1.0" max="15.0" step="0.1" value="14.0" class="w-full">
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex-1 flex flex-col">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-2.5">3. Stripper Centrale &amp; Linea LNS</h3>
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800 mb-3">
+                    <button id="modeManualBtn" type="button" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow transition cursor-pointer">Scelta Manuale</button>
+                    <button id="modeDistBtn" type="button" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">Distribuzione Fisica</button>
+                </div>
+
+                <div id="manualStripperPanel" class="space-y-2.5">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Elettroni strappati (n<sub>strip</sub>):</span>
+                        <span class="font-mono font-bold text-amber-400"><span id="valElectronsStripped">7</span> e⁻</span>
+                    </div>
+                    <input type="range" id="sliderStripped" min="2" max="9" step="1" value="7" class="w-full">
+                    <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5">
+                        <span>Min: 2 e⁻ (q=+1)</span>
+                        <span id="maxStrippedLabel">Max: 9 e⁻ (q=+8)</span>
+                    </div>
+                </div>
+
+                <div id="distStripperPanel" class="hidden space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs text-slate-400">Mezzo stripper:</label>
+                        <div class="flex gap-1.5">
+                            <button id="mediumFoilBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-rose-600/30 border border-rose-500/50 text-rose-200 cursor-pointer">Foglio C</button>
+                            <button id="mediumGasBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-200 cursor-pointer">Gas</button>
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-slate-400 flex justify-between font-mono bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+                        <span>&lt;q&gt;: <strong id="distMeanQ" class="text-rose-400">+6.4</strong></span>
+                        <span>Picco: <strong id="distModeQ" class="text-emerald-400">+6</strong></span>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2">
+                        <div class="w-full h-[92px]"><canvas id="distCanvas" class="w-full h-full block cursor-pointer"></canvas></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                            <input type="checkbox" id="chkAutoSample" checked class="rounded bg-slate-800 border-slate-600 text-rose-500">
+                            Campiona Monte Carlo
+                        </label>
+                        <button id="btnSampleNow" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-amber-300 font-medium transition cursor-pointer">Estrai Ora</button>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80">
+                    <label class="block text-[11px] text-slate-400 mb-1">Destinazione Post-Magnete 90°:</label>
+                    <select id="destinationSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-300 font-medium focus:outline-none focus:border-emerald-500">
+                        <option value="standAlone" selected>Sale Sperimentali Stand-Alone (MAGNEX / CHIMERA)</option>
+                        <option value="cyclotron">Ciclotrone Superconduttore K800</option>
+                    </select>
+                </div>
+
+                <div class="mt-auto pt-2.5">
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800/90 text-xs space-y-1">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Elettroni rimossi:</span>
+                            <span class="font-mono text-amber-400 font-semibold"><span id="summaryStripped">7</span> e⁻ (1 extra + <span id="summaryCoreStripped">6</span>)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Ione in uscita:</span>
+                            <span class="font-mono font-bold text-rose-400" id="summaryOutIon">¹⁶O⁶⁺</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const AMU_MEV = 931.494, C_LIGHT = 2.99792458e8, ANALYZER_RADIUS = 1.25;
+        const SPECIES_DB = {
+            H:  { symbol: 'H',  Z: 1,  A: 1.008,   massMeV: 1.0078 * AMU_MEV },
+            C:  { symbol: 'C',  Z: 6,  A: 12.000,  massMeV: 12.000 * AMU_MEV },
+            O:  { symbol: 'O',  Z: 8,  A: 15.995,  massMeV: 15.995 * AMU_MEV },
+            Si: { symbol: 'Si', Z: 14, A: 27.977,  massMeV: 27.977 * AMU_MEV },
+            Ca: { symbol: 'Ca', Z: 20, A: 39.963,  massMeV: 39.963 * AMU_MEV },
+            Ni: { symbol: 'Ni', Z: 28, A: 57.935,  massMeV: 57.935 * AMU_MEV },
+            Au: { symbol: 'Au', Z: 79, A: 196.967, massMeV: 196.967 * AMU_MEV }
+        };
+
+        const state = {
+            speciesKey: 'O', vTerminal: 14.0, vInj: 0.15, stripperMode: 'manual', stripperMedium: 'foil',
+            destination: 'standAlone', electronsStripped: 7, autoSample: true, continuousBeam: false,
+            paused: false, simSpeed: 1.0, beltOffset: 0, beamSpawnTimer: 0,
+            ions: [], strippedElectrons: [], distProbs: [], meanQ: 6.0, modeQ: 6, burstTimers: []
+        };
+
+        const canvas = document.getElementById('acceleratorCanvas'), ctx = canvas.getContext('2d');
+        const profileCanvas = document.getElementById('energyProfileCanvas'), profileCtx = profileCanvas.getContext('2d');
+        const distCanvas = document.getElementById('distCanvas'), distCtx = distCanvas.getContext('2d');
+
+        function clearBurstTimers() { state.burstTimers.forEach(id => clearTimeout(id)); state.burstTimers = []; }
+        function toSuperscript(str) {
+            const map = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻' };
+            return String(str).split('').map(ch => map[ch] || ch).join('');
+        }
+
+        function computeChargeDistribution() {
+            const sp = SPECIES_DB[state.speciesKey], Z = sp.Z, eStrip = Math.max(0.01, state.vInj + state.vTerminal);
+            const gamma = 1 + eStrip / sp.massMeV, beta = Math.sqrt(Math.max(0, 1 - 1 / (gamma * gamma))), v = beta * C_LIGHT;
+            if (Z === 1) { state.meanQ = 1.0; state.modeQ = 1; state.distProbs = [{ q: 1, prob: 1.0 }]; return; }
+            const x = v / (3.6e6 * Math.pow(Z, 0.45));
+            let qMean = Z * Math.pow(1 + Math.pow(Math.max(1e-6, x), -1 / 0.6), -0.6);
+            if (state.stripperMedium === 'gas') qMean *= 0.76;
+            qMean = Math.max(1.0, Math.min(Z - 0.05, qMean));
+            const width = Math.max(0.45, 0.52 * Math.sqrt(qMean * (1 - Math.pow(Math.min(0.98, qMean / Z), 1.67))));
+            const probs = []; let sumP = 0, bestQ = 1, bestP = -1;
+            for (let q = 1; q <= Z; q++) { const p = Math.exp(-0.5 * Math.pow((q - qMean) / width, 2)); probs.push({ q, prob: p }); sumP += p; }
+            for (const item of probs) { item.prob /= sumP; if (item.prob > bestP) { bestP = item.prob; bestQ = item.q; } }
+            state.meanQ = qMean; state.modeQ = bestQ; state.distProbs = probs;
+        }
+
+        function computeStripperEnergyLoss(sp, eStripMeV) {
+            if (state.stripperMode === 'distribution' && state.stripperMedium === 'gas') return 0.002 * Math.min(4, Math.sqrt(sp.Z));
+            const dE_keV = 4.2 * Math.pow(sp.Z, 1.15) / Math.pow(Math.max(0.05, eStripMeV / sp.A), 0.35);
+            return Math.min(eStripMeV * 0.02, dE_keV / 1000.0);
+        }
+
+        function sampleChargeFromDistribution() {
+            if (!state.distProbs.length) computeChargeDistribution();
+            const r = Math.random(); let cum = 0;
+            for (const item of state.distProbs) { cum += item.prob; if (r <= cum) return item.q; }
+            return state.modeQ;
+        }
+
+        function updatePhysicsAndUI() {
+            const sp = SPECIES_DB[state.speciesKey], maxStripped = sp.Z + 1;
+            const sliderStripped = document.getElementById('sliderStripped');
+            sliderStripped.min = 2; sliderStripped.max = maxStripped;
+            state.electronsStripped = Math.max(2, Math.min(maxStripped, state.electronsStripped));
+            sliderStripped.value = state.electronsStripped;
+            computeChargeDistribution();
+
+            const qOut = Math.max(1, state.electronsStripped - 1);
+            document.getElementById('neutralElecCount').textContent = sp.Z;
+            document.getElementById('sourceIonLabel').textContent = `${toSuperscript(Math.round(sp.A))}${sp.symbol}⁻`;
+            document.getElementById('sourceElecCount').textContent = sp.Z + 1;
+            document.getElementById('valVinj').textContent = Math.round(state.vInj * 1000);
+            document.getElementById('valVinjMV').textContent = state.vInj.toFixed(2);
+            document.getElementById('valVT').textContent = state.vTerminal.toFixed(1);
+            document.getElementById('valElectronsStripped').textContent = state.electronsStripped;
+            document.getElementById('maxStrippedLabel').textContent = `Max: ${maxStripped} e⁻ (q=+${sp.Z})`;
+            document.getElementById('legendQOut').textContent = qOut;
+            document.getElementById('distMeanQ').textContent = `+${state.meanQ.toFixed(2)}`;
+            document.getElementById('distModeQ').textContent = `+${state.modeQ}`;
+            document.getElementById('summaryStripped').textContent = state.electronsStripped;
+            document.getElementById('summaryCoreStripped').textContent = qOut;
+            document.getElementById('summaryOutIon').textContent = `${toSuperscript(Math.round(sp.A))}${sp.symbol}${toSuperscript(qOut + '+')}`;
+
+            const eStripper = state.vInj + state.vTerminal;
+            const dELoss = computeStripperEnergyLoss(sp, eStripper);
+            const eFinal = Math.max(0.01, eStripper - dELoss + qOut * state.vTerminal);
+
+            const betaS = Math.sqrt(Math.max(0, 1 - 1 / Math.pow(1 + eStripper / sp.massMeV, 2)));
+            const betaF = Math.sqrt(Math.max(0, 1 - 1 / Math.pow(1 + eFinal / sp.massMeV, 2)));
+            const pcMeV = Math.sqrt(eFinal * (eFinal + 2 * sp.massMeV));
+            const bRho = pcMeV / (299.792458 * qOut);
+
+            document.getElementById('telEnergyStripper').textContent = eStripper.toFixed(2);
+            document.getElementById('telEnergyStripperPerU').textContent = `${(eStripper / sp.A).toFixed(2)} MeV/u`;
+            document.getElementById('telVelStripper').textContent = (betaS * C_LIGHT).toExponential(2);
+            document.getElementById('telBetaStripper').textContent = `${(betaS * 100).toFixed(2)}% c`;
+            document.getElementById('telEnergyFinal').textContent = eFinal.toFixed(2);
+            document.getElementById('telEnergyFinalPerU').textContent = `${(eFinal / sp.A).toFixed(2)} MeV/u`;
+            document.getElementById('telVelFinal').textContent = (betaF * C_LIGHT).toExponential(2);
+            document.getElementById('telBetaFinal').textContent = `${(betaF * 100).toFixed(2)}% c`;
+            document.getElementById('telMagneticRigidity').textContent = bRho.toFixed(3);
+            document.getElementById('telBField').textContent = (bRho / ANALYZER_RADIUS).toFixed(2);
+            document.getElementById('telGainFactor').textContent = `${(eFinal / Math.max(0.01, eStripper)).toFixed(2)}x`;
+            document.getElementById('slopeRatioText').textContent = `${qOut}x`;
+
+            if (state.ions.length === 0) {
+                document.getElementById('telLiveEnergy').textContent = '0.00';
+                document.getElementById('telLiveSpecies').textContent = `${toSuperscript(Math.round(sp.A))}${sp.symbol}⁻`;
+                document.getElementById('telLiveCharge').textContent = '-1 e';
+                document.getElementById('livePhaseBadge').textContent = 'Pronto all\'iniezione';
+            }
+            drawDistributionChart();
+            drawEnergyProfileChart(null);
+        }
+
+        function getGeometry(w, h) {
+            const beamY = h * 0.44, srcX = w * 0.90, srcY = h * 0.14, bendR = Math.min(w * 0.065, h * 0.14);
+            const mag1Cx = srcX - bendR, mag1Cy = beamY - bendR, tankLeft = w * 0.23, tankRight = w * 0.75, tankTop = h * 0.22, tankBottom = h * 0.66;
+            const tankMidX = (tankLeft + tankRight) / 2, termW = (tankRight - tankLeft) * 0.17, termH = (tankBottom - tankTop) * 0.52;
+            const targetX = w * 0.09, mag2Cx = targetX + bendR, mag2Cy = beamY + bendR, targetY = h * 0.84;
+            return { w, h, beamY, srcX, srcY, bendR, mag1Cx, mag1Cy, tankLeft, tankRight, tankTop, tankBottom, tankMidX, termLeft: tankMidX - termW / 2, termRight: tankMidX + termW / 2, termTop: beamY - termH / 2, termBottom: beamY + termH / 2, termW, termH, mag2Cx, mag2Cy, targetX, targetY };
+        }
+
+        function evaluatePath(s, ion, g) {
+            const seg1 = Math.max(5, g.mag1Cy - g.srcY), seg2 = (Math.PI / 2) * g.bendR, seg3 = Math.max(10, g.mag1Cx - g.tankRight);
+            const seg4 = Math.max(10, g.tankRight - g.tankMidX), seg5 = Math.max(10, g.tankMidX - g.tankLeft), seg6 = Math.max(10, g.tankLeft - g.mag2Cx);
+            const sp = SPECIES_DB[ion.speciesKey], eStrip = state.vInj + state.vTerminal;
+            const rRatio = Math.sqrt((eStrip + ion.qOut * state.vTerminal) / Math.max(0.001, eStrip + ion.qSelectedRef * state.vTerminal)) * (ion.qSelectedRef / Math.max(1, ion.qOut));
+            const R2 = Math.max(g.bendR * 0.45, Math.min(g.bendR * 2.2, g.bendR * rRatio));
+            const seg7 = (Math.PI / 2) * R2, seg8 = Math.max(10, g.targetY - (g.beamY + R2));
+
+            if (s <= seg1) return { x: g.srcX, y: g.srcY + s, energy: state.vInj * (s / seg1), charge: -1, phase: 'Iniezione', normAxisX: 0 };
+            s -= seg1;
+            if (s <= seg2) { const t = (s / seg2) * (Math.PI / 2); return { x: g.mag1Cx + g.bendR * Math.cos(t), y: g.mag1Cy + g.bendR * Math.sin(t), energy: state.vInj, charge: -1, phase: 'Magnete Analizzatore', normAxisX: 0 }; }
+            s -= seg2;
+            if (s <= seg3) return { x: g.mag1Cx - s, y: g.beamY, energy: state.vInj, charge: -1, phase: 'Ingresso Vasca', normAxisX: 0.05 };
+            s -= seg3;
+            if (s <= seg4) { const f = s / seg4; return { x: g.tankRight - s, y: g.beamY, energy: state.vInj + Math.min(1, f / 0.85) * state.vTerminal, charge: -1, phase: '1° Stadio', normAxisX: 0.05 + 0.45 * f }; }
+            s -= seg4;
+            if (!ion.stripped) { ion.stripped = true; spawnStrippedElectrons(g.tankMidX, g.beamY, ion.electronsStripped); }
+            if (s <= seg5) { const f = s / seg5; return { x: g.tankMidX - s, y: g.beamY, energy: Math.max(0.01, eStrip - computeStripperEnergyLoss(sp, eStrip) + Math.max(0, (f - 0.15) / 0.85) * ion.qOut * state.vTerminal), charge: ion.qOut, phase: '2° Stadio', normAxisX: 0.50 + 0.45 * f }; }
+            s -= seg5;
+            if (s <= seg6) return { x: g.tankLeft - s, y: g.beamY, energy: eStrip + ion.qOut * state.vTerminal, charge: ion.qOut, phase: 'Alta Energia', normAxisX: 0.96 };
+            s -= seg6;
+            const cy2 = g.beamY + R2;
+            if (s <= seg7) { const t = (s / seg7) * (Math.PI / 2); return { x: g.mag2Cx - R2 * Math.sin(t), y: cy2 - R2 * Math.cos(t), energy: eStrip + ion.qOut * state.vTerminal, charge: ion.qOut, phase: 'Magnete Deflettore', normAxisX: 0.98 }; }
+            s -= seg7;
+            if (s <= seg8) return { x: g.mag2Cx - R2, y: cy2 + s, energy: eStrip + ion.qOut * state.vTerminal, charge: ion.qOut, phase: 'Bersaglio', normAxisX: 1.0 };
+            return { x: g.mag2Cx - R2, y: g.targetY, energy: eStrip + ion.qOut * state.vTerminal, charge: ion.qOut, phase: 'Impatto', normAxisX: 1.0, done: true };
+        }
+
+        function injectIon() {
+            let nStripped = state.electronsStripped, qOut = Math.max(1, nStripped - 1);
+            if (state.stripperMode === 'distribution' && state.autoSample) { qOut = sampleChargeFromDistribution(); nStripped = qOut + 1; state.electronsStripped = nStripped; updatePhysicsAndUI(); }
+            state.ions.push({ speciesKey: state.speciesKey, s: 0, stripped: false, electronsStripped: nStripped, qOut, qSelectedRef: state.stripperMode === 'distribution' ? state.modeQ : qOut, trail: [] });
+        }
+
+        function spawnStrippedElectrons(x, y, count) {
+            const visualCount = Math.min(18, Math.max(3, count * 2));
+            for (let i = 0; i < visualCount; i++) { const a = (Math.random() - 0.5) * Math.PI * 1.4, spd = 35 + Math.random() * 85; state.strippedElectrons.push({ x, y, vx: Math.cos(a) * spd * (Math.random() > 0.3 ? 1 : -1), vy: Math.sin(a) * spd, life: 1.0, decay: 1.2 + Math.random() * 0.8 }); }
+        }
+
+        function drawAccelerator() {
+            const dpr = window.devicePixelRatio || 1, rect = canvas.parentElement.getBoundingClientRect(), w = Math.max(200, rect.width), h = Math.max(200, rect.height);
+            if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) { canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr); }
+            ctx.save(); ctx.scale(dpr, dpr);
+            ctx.fillStyle = '#070d19'; ctx.fillRect(0, 0, w, h);
+            const g = getGeometry(w, h), sp = SPECIES_DB[state.speciesKey];
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(g.tankLeft, g.tankTop, g.tankRight - g.tankLeft, g.tankBottom - g.tankTop, 18); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(g.termLeft, g.termTop, g.termW, g.termH, 16); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#f43f5e'; ctx.fillRect(g.tankMidX - 2, g.beamY - 14, 4, 28);
+
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 11; ctx.beginPath();
+            ctx.moveTo(g.srcX, g.srcY); ctx.lineTo(g.srcX, g.mag1Cy); ctx.arc(g.mag1Cx, g.mag1Cy, g.bendR, 0, Math.PI / 2, false);
+            ctx.lineTo(g.mag2Cx, g.beamY); ctx.arc(g.mag2Cx, g.mag2Cy, g.bendR, -Math.PI / 2, Math.PI, true); ctx.lineTo(g.targetX, g.targetY); ctx.stroke();
+
+            for (const el of state.strippedElectrons) { ctx.fillStyle = `rgba(251, 191, 36, ${el.life})`; ctx.beginPath(); ctx.arc(el.x, el.y, 2.2, 0, Math.PI * 2); ctx.fill(); }
+
+            let latestIonData = null;
+            for (const ion of state.ions) {
+                const pos = evaluatePath(ion.s, ion, g); latestIonData = { ion, pos };
+                if (ion.trail.length > 1) {
+                    for (let i = 1; i < ion.trail.length; i++) {
+                        ctx.strokeStyle = ion.trail[i].charge < 0 ? `rgba(56, 189, 248, ${(i / ion.trail.length) * 0.7})` : `rgba(244, 63, 94, ${(i / ion.trail.length) * 0.8})`;
+                        ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(ion.trail[i - 1].x, ion.trail[i - 1].y); ctx.lineTo(ion.trail[i].x, ion.trail[i].y); ctx.stroke();
+                    }
+                }
+                ctx.fillStyle = pos.charge < 0 ? '#38bdf8' : '#f43f5e'; ctx.beginPath(); ctx.arc(pos.x, pos.y, 6, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+
+            if (latestIonData) {
+                const { pos } = latestIonData;
+                document.getElementById('telLiveEnergy').textContent = pos.energy.toFixed(2);
+                document.getElementById('telLiveSpecies').textContent = pos.charge < 0 ? `${toSuperscript(Math.round(sp.A))}${sp.symbol}⁻` : `${toSuperscript(Math.round(sp.A))}${sp.symbol}${toSuperscript(pos.charge + '+')}`;
+                document.getElementById('telLiveCharge').textContent = pos.charge < 0 ? '-1 e' : `+${pos.charge} e`;
+                document.getElementById('livePhaseBadge').textContent = pos.phase;
+                drawEnergyProfileChart(pos);
+            }
+        }
+
+        function drawEnergyProfileChart(activePos) {
+            const dpr = window.devicePixelRatio || 1, rect = profileCanvas.parentElement.getBoundingClientRect(), w = Math.max(100, rect.width), h = Math.max(60, rect.height);
+            if (profileCanvas.width !== Math.floor(w * dpr) || profileCanvas.height !== Math.floor(h * dpr)) { profileCanvas.width = Math.floor(w * dpr); profileCanvas.height = Math.floor(h * dpr); }
+            profileCtx.save(); profileCtx.scale(dpr, dpr); profileCtx.fillStyle = '#070d19'; profileCtx.fillRect(0, 0, w, h);
+            const padL = 44, padR = 18, padT = 14, padB = 22, plotW = w - padL - padR, plotH = h - padT - padB;
+            const qOut = Math.max(1, state.electronsStripped - 1), e0 = state.vInj, eStrip = e0 + state.vTerminal;
+            const eFinal = Math.max(0.01, eStrip - computeStripperEnergyLoss(SPECIES_DB[state.speciesKey], eStrip) + qOut * state.vTerminal), maxE = Math.max(1, eFinal * 1.12);
+            const yZero = padT + plotH, yE0 = yZero - (e0 / maxE) * plotH, yEStrip = yZero - (eStrip / maxE) * plotH, yEFinal = yZero - (eFinal / maxE) * plotH;
+            profileCtx.strokeStyle = '#38bdf8'; profileCtx.lineWidth = 2.5; profileCtx.beginPath(); profileCtx.moveTo(padL + plotW, yE0); profileCtx.lineTo(padL + plotW * 0.5, yEStrip); profileCtx.stroke();
+            profileCtx.strokeStyle = '#f43f5e'; profileCtx.beginPath(); profileCtx.moveTo(padL + plotW * 0.5, yEStrip); profileCtx.lineTo(padL, yEFinal); profileCtx.stroke();
+            if (activePos) { profileCtx.fillStyle = '#ffffff'; profileCtx.beginPath(); profileCtx.arc(padL + plotW - activePos.normAxisX * plotW, yZero - (activePos.energy / maxE) * plotH, 4.5, 0, Math.PI * 2); profileCtx.fill(); }
+            profileCtx.restore();
+        }
+
+        function drawDistributionChart() {
+            if (state.stripperMode !== 'distribution') return;
+            const dpr = window.devicePixelRatio || 1, rect = distCanvas.parentElement.getBoundingClientRect();
+            if (rect.width === 0) return;
+            if (distCanvas.width !== Math.floor(rect.width * dpr) || distCanvas.height !== Math.floor(rect.height * dpr)) { distCanvas.width = Math.floor(rect.width * dpr); distCanvas.height = Math.floor(rect.height * dpr); }
+            const w = rect.width, h = rect.height;
+            distCtx.save(); distCtx.scale(dpr, dpr); distCtx.fillStyle = '#070d19'; distCtx.fillRect(0, 0, w, h);
+            const visible = state.distProbs.filter(d => d.prob >= 0.008).slice(0, 15);
+            const maxP = Math.max(0.1, ...visible.map(d => d.prob)), barStep = (w - 16) / Math.max(1, visible.length), barW = Math.max(6, Math.min(26, barStep * 0.72));
+            distCanvas._barHitboxes = [];
+            visible.forEach((item, i) => {
+                const bx = 8 + i * barStep + (barStep - barW) / 2, bh = (item.prob / maxP) * (h - 32), by = 14 + (h - 32) - bh;
+                distCtx.fillStyle = item.q === state.electronsStripped - 1 ? '#fbbf24' : '#f43f5e';
+                distCtx.beginPath(); distCtx.roundRect(bx, by, barW, bh, [3, 3, 0, 0]); distCtx.fill();
+                distCanvas._barHitboxes.push({ x: bx - 2, w: barW + 4, q: item.q });
+            });
+            distCtx.restore();
+        }
+
+        let lastTime = performance.now();
+        function animate(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+            if (!state.paused) {
+                const effDt = dt * state.simSpeed;
+                state.beltOffset += effDt * (25 + state.vTerminal * 3);
+                if (state.continuousBeam) { state.beamSpawnTimer += effDt; if (state.beamSpawnTimer >= 0.38) { state.beamSpawnTimer = 0; injectIon(); } }
+                const rect = canvas.parentElement.getBoundingClientRect(), g = getGeometry(rect.width, rect.height), sp = SPECIES_DB[state.speciesKey];
+                for (let i = state.ions.length - 1; i >= 0; i--) {
+                    const ion = state.ions[i], pos = evaluatePath(ion.s, ion, g);
+                    ion.s += (135 + 165 * Math.sqrt(Math.max(0.02, pos.energy) / Math.sqrt(sp.A))) * effDt;
+                    ion.trail.push({ x: pos.x, y: pos.y, charge: pos.charge }); if (ion.trail.length > 26) ion.trail.shift();
+                    if (pos.done) state.ions.splice(i, 1);
+                }
+                for (let i = state.strippedElectrons.length - 1; i >= 0; i--) { const el = state.strippedElectrons[i]; el.x += el.vx * effDt; el.y += el.vy * effDt; el.life -= el.decay * effDt; if (el.life <= 0) state.strippedElectrons.splice(i, 1); }
+            }
+            drawAccelerator();
+            requestAnimationFrame(animate);
+        }
+
+        document.getElementById('speciesSelect').addEventListener('change', (e) => { clearBurstTimers(); state.speciesKey = e.target.value; state.electronsStripped = Math.min(SPECIES_DB[state.speciesKey].Z + 1, Math.max(2, Math.round(SPECIES_DB[state.speciesKey].Z * 0.65) + 1)); state.ions = []; updatePhysicsAndUI(); });
+        document.getElementById('sliderVT').addEventListener('input', (e) => { state.vTerminal = parseFloat(e.target.value); updatePhysicsAndUI(); });
+        document.getElementById('sliderVinj').addEventListener('input', (e) => { state.vInj = parseFloat(e.target.value) / 1000.0; updatePhysicsAndUI(); });
+        document.getElementById('modeManualBtn').addEventListener('click', () => { state.stripperMode = 'manual'; document.getElementById('manualStripperPanel').classList.remove('hidden'); document.getElementById('distStripperPanel').classList.add('hidden'); updatePhysicsAndUI(); });
+        document.getElementById('modeDistBtn').addEventListener('click', () => { state.stripperMode = 'distribution'; document.getElementById('distStripperPanel').classList.remove('hidden'); document.getElementById('manualStripperPanel').classList.add('hidden'); computeChargeDistribution(); state.electronsStripped = state.modeQ + 1; updatePhysicsAndUI(); });
+        document.getElementById('sliderStripped').addEventListener('input', (e) => { state.electronsStripped = parseInt(e.target.value, 10); updatePhysicsAndUI(); });
+        document.getElementById('mediumFoilBtn').addEventListener('click', () => { state.stripperMedium = 'foil'; computeChargeDistribution(); state.electronsStripped = state.modeQ + 1; updatePhysicsAndUI(); });
+        document.getElementById('mediumGasBtn').addEventListener('click', () => { state.stripperMedium = 'gas'; computeChargeDistribution(); state.electronsStripped = state.modeQ + 1; updatePhysicsAndUI(); });
+        document.getElementById('chkAutoSample').addEventListener('change', (e) => { state.autoSample = e.target.checked; });
+        document.getElementById('btnSampleNow').addEventListener('click', () => { state.electronsStripped = sampleChargeFromDistribution() + 1; updatePhysicsAndUI(); });
+        distCanvas.addEventListener('click', (e) => { const rect = distCanvas.getBoundingClientRect(), x = e.clientX - rect.left; for (const hb of (distCanvas._barHitboxes || [])) if (x >= hb.x && x <= hb.x + hb.w) { state.electronsStripped = hb.q + 1; updatePhysicsAndUI(); break; } });
+        document.getElementById('destinationSelect').addEventListener('change', (e) => { state.destination = e.target.value; });
+        document.getElementById('btnInjectBurst').addEventListener('click', () => { clearBurstTimers(); state.paused = false; document.getElementById('btnPause').textContent = 'Pausa'; for (let k = 0; k < 12; k++) state.burstTimers.push(setTimeout(() => { if (!state.paused) injectIon(); }, k * 140)); });
+        document.getElementById('btnInjectSingle').addEventListener('click', () => { state.paused = false; document.getElementById('btnPause').textContent = 'Pausa'; injectIon(); });
+        document.getElementById('btnToggleBeam').addEventListener('click', () => { state.continuousBeam = !state.continuousBeam; document.getElementById('beamIndicator').className = state.continuousBeam ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse' : 'w-2 h-2 rounded-full bg-slate-500'; if (state.continuousBeam) injectIon(); });
+        document.getElementById('btnPause').addEventListener('click', (e) => { state.paused = !state.paused; e.target.textContent = state.paused ? 'Riprendi' : 'Pausa'; });
+        document.getElementById('simSpeed').addEventListener('change', (e) => { state.simSpeed = parseFloat(e.target.value); });
+        window.addEventListener('resize', () => { drawDistributionChart(); drawEnergyProfileChart(null); });
+
+        window.addEventListener('DOMContentLoaded', () => { updatePhysicsAndUI(); setTimeout(() => injectIon(), 350); requestAnimationFrame(animate); });
+    </script>
+</body>
+</html>

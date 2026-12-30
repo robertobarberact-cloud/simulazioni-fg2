@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Formazione del Fulmine — Simulazione Interattiva</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            storm: {
+              950: '#060913',
+              900: '#0b1121',
+              800: '#131c33',
+              700: '#1e2b4d',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #060913;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      background: #1e2b4d;
+      height: 6px;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #38bdf8;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+    .glow-pos { text-shadow: 0 0 8px rgba(249, 115, 22, 0.8); }
+    .glow-neg { text-shadow: 0 0 8px rgba(56, 189, 248, 0.8); }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.3); border-radius: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.6); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- HEADER & NAVIGAZIONE A FASI -->
+  <header class="bg-storm-900/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-indigo-600/20 border border-sky-400/30 flex items-center justify-center shadow-lg shadow-sky-500/10 shrink-0">
+            <svg class="w-6 h-6 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+              La Formazione del Fulmine <span class="text-sky-400 font-normal hidden sm:inline">— Simulazione Interattiva</span>
+            </h1>
+            <p class="text-xs text-slate-400">
+              Modello fisico-meteorologico basato sull'articolo di <span class="text-slate-300 font-medium">Massimo Riso</span> (Rivista Ligure di Meteorologia)
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center flex-wrap gap-2">
+          <button id="btn-prev" type="button" title="Fase Precedente" class="p-2 rounded-lg bg-storm-800 hover:bg-storm-700 text-slate-300 hover:text-white border border-slate-700/70 transition active:scale-95 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+
+          <button id="btn-play" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-md shadow-sky-600/20 transition active:scale-95 cursor-pointer">
+            <span id="icon-play">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+            </span>
+            <span id="label-play">Pausa</span>
+          </button>
+
+          <button id="btn-next" type="button" title="Fase Successiva" class="p-2 rounded-lg bg-storm-800 hover:bg-storm-700 text-slate-300 hover:text-white border border-slate-700/70 transition active:scale-95 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+
+          <div class="h-5 w-px bg-slate-800 mx-1 hidden sm:block"></div>
+
+          <button id="btn-slowmo" type="button" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-storm-800 hover:bg-storm-700 text-slate-300 border border-slate-700/70 text-xs font-medium transition active:scale-95 cursor-pointer">
+            <span id="slowmo-dot" class="w-2 h-2 rounded-full bg-slate-500 transition-colors"></span>
+            <span>Slow-Motion <span class="text-[10px] text-slate-400 font-mono">(10.000 fps)</span></span>
+          </button>
+        </div>
+      </div>
+
+      <nav aria-label="Fasi della formazione del fulmine" class="mt-3 pt-2 border-t border-slate-800/60">
+        <div id="phase-timeline" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5"></div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <section class="lg:col-span-7 flex flex-col gap-3">
+      <div class="relative w-full h-[380px] sm:h-[460px] lg:h-[520px] rounded-2xl overflow-hidden bg-storm-900 border border-slate-800 shadow-2xl">
+        <canvas id="simCanvas"></canvas>
+
+        <div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+          <div class="px-3 py-1.5 rounded-xl bg-storm-950/80 backdrop-blur-md border border-slate-800/90 flex items-center gap-2">
+            <span id="canvas-phase-badge" class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-400 font-mono text-xs font-bold">FASE 1/6</span>
+            <span id="canvas-phase-title" class="text-xs sm:text-sm font-semibold text-slate-100">La Nube Temporalesca</span>
+          </div>
+
+          <div id="slowmo-banner" class="hidden px-3 py-1 rounded-xl bg-amber-500/20 backdrop-blur-md border border-amber-400/40 text-amber-300 font-mono text-xs font-semibold animate-pulse">
+            ● REC 10.000 FPS (RALLENTATORE)
+          </div>
+        </div>
+
+        <div id="canvas-action-overlay" class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div class="px-3 py-1.5 rounded-xl bg-storm-950/80 backdrop-blur-md border border-slate-800/80 text-[11px] text-slate-300 font-mono" id="canvas-hint">
+            Altitudine: 0 – 12 km | Struttura termica cumulonembo
+          </div>
+
+          <button id="btn-trigger-lightning" type="button" class="hidden pointer-events-auto flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-bold text-xs shadow-lg shadow-orange-500/30 transition transform active:scale-95 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Scatena Fulmine</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="p-3 rounded-xl bg-storm-900/90 border border-slate-800/80">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-medium" id="tel-1-label">Quota / Scala</div>
+          <div class="text-sm sm:text-base font-mono font-semibold text-white mt-0.5" id="tel-1-val">0 - 12 km</div>
+        </div>
+        <div class="p-3 rounded-xl bg-storm-900/90 border border-slate-800/80">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-medium" id="tel-2-label">Temperatura</div>
+          <div class="text-sm sm:text-base font-mono font-semibold text-sky-400 mt-0.5" id="tel-2-val">+20°C / -40°C</div>
+        </div>
+        <div class="p-3 rounded-xl bg-storm-900/90 border border-slate-800/80">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-medium" id="tel-3-label">Campo Elettrico</div>
+          <div class="text-sm sm:text-base font-mono font-semibold text-amber-400 mt-0.5" id="tel-3-val">15 kV/m</div>
+        </div>
+        <div class="p-3 rounded-xl bg-storm-900/90 border border-slate-800/80">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-medium" id="tel-4-label">Stato Fisico</div>
+          <div class="text-sm sm:text-base font-mono font-semibold text-emerald-400 mt-0.5 truncate" id="tel-4-val">Convezione</div>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-storm-900/60 border border-slate-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+        <span class="font-semibold text-slate-400 uppercase tracking-wider text-[11px]">Legenda:</span>
+        <div class="flex items-center gap-1.5">
+          <span class="w-5 h-5 rounded-full bg-orange-500/20 border border-orange-500 text-orange-400 font-bold flex items-center justify-center text-xs glow-pos">+</span>
+          <span>Carica Positiva / Cristalli</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-5 h-5 rounded-full bg-sky-500/20 border border-sky-400 text-sky-300 font-bold flex items-center justify-center text-xs glow-neg">−</span>
+          <span>Carica Negativa / Graupel</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-slate-200 border border-sky-300 shadow-sm"></span>
+          <span>Graupel (Grandine soffice)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-4 h-1 rounded-full bg-gradient-to-r from-sky-400 to-white"></span>
+          <span>Canale Ionizzato / Plasma</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="lg:col-span-5 flex flex-col gap-4">
+      <div class="p-4 rounded-2xl bg-storm-900 border border-slate-800 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <label for="param-slider" id="slider-label" class="text-xs font-semibold uppercase tracking-wider text-sky-400">
+            Intensità Corrente Ascensionale
+          </label>
+          <span id="slider-value" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30">
+            75% (25 m/s)
+          </span>
+        </div>
+        <input id="param-slider" type="range" min="10" max="100" value="75" class="w-full" />
+        <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+          <span id="slider-min">Debole</span>
+          <span id="slider-mid">Moderata</span>
+          <span id="slider-max">Violenta (Supercella)</span>
+        </div>
+      </div>
+
+      <article class="flex-1 p-5 rounded-2xl bg-storm-900 border border-slate-800 shadow-lg flex flex-col justify-between overflow-hidden">
+        <div class="overflow-y-auto custom-scroll pr-1 space-y-3 max-h-[380px] lg:max-h-[430px]">
+          <div class="flex items-center gap-2">
+            <span id="doc-step-num" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">FASE 1</span>
+            <span id="doc-subtitle" class="text-xs font-medium text-slate-400">Struttura Termodinamica</span>
+          </div>
+          <h2 id="doc-title" class="text-lg sm:text-xl font-bold text-white leading-snug">La Nube Temporalesca (Cumulonimbus)</h2>
+          <div id="doc-body" class="text-sm text-slate-300 leading-relaxed space-y-3"></div>
+          <div class="p-3.5 rounded-xl bg-storm-950/80 border border-slate-800/90 mt-3">
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-amber-400 mb-1">
+              <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span id="doc-callout-title">Curiosità Scientifica</span>
+            </div>
+            <p id="doc-callout-text" class="text-xs text-slate-400 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <div class="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-between">
+          <button id="btn-doc-prev" type="button" class="text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1 transition cursor-pointer">← Fase precedente</button>
+          <div class="flex gap-1" id="doc-dots"></div>
+          <button id="btn-doc-next" type="button" class="text-xs font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 transition cursor-pointer">Fase successiva →</button>
+        </div>
+      </article>
+    </aside>
+  </main>
+
+  <script>
+    const PHASES = [
+      {
+        id: 1, shortTitle: "1. Cumulonimbus", title: "La Nube Temporalesca (Cumulonimbus)", subtitle: "Struttura termica e correnti convettive",
+        hint: "Altitudine: 0 – 12 km | Isoterma 0°C e zona mista (-15°C / -25°C)",
+        sliderLabel: "Intensità Corrente Ascensionale", sliderMin: "10 m/s", sliderMid: "25 m/s", sliderMax: "45 m/s (Violenta)",
+        formatSlider: (v) => `${v}% (${Math.round(8 + v * 0.37)} m/s)`,
+        body: `<p>Tutto ha inizio all'interno di una maestosa nube temporalesca, il <strong class="text-sky-300">Cumulonimbus capillatus incus</strong>, che può estendersi fino a oltre <strong>12 km di altitudine</strong>.</p><ul class="list-disc pl-5 space-y-1 text-slate-300"><li><strong class="text-emerald-300">Zona Inferiore (T &gt; 0°C):</strong> goccioline liquide.</li><li><strong class="text-sky-300">Zona Intermedia (-15°C / -25°C):</strong> cristalli di ghiaccio e acqua sopraffusa.</li><li><strong class="text-indigo-300">Zona Superiore (T ≪ 0°C):</strong> cristalli di ghiaccio.</li></ul>`,
+        calloutTitle: "Cos'è l'acqua sopraffusa?", calloutText: "In assenza di nuclei di congelamento, le goccioline d'acqua possono restare liquide fino a -38°C."
+      },
+      {
+        id: 2, shortTitle: "2. Collisioni & Graupel", title: "Collisioni e Formazione del Graupel", subtitle: "Zoom microscopico nella zona intermedia (-20°C)",
+        hint: "Scala microscopica | Quota ~6 km | Trasferimento di carica",
+        sliderLabel: "Frequenza di Collisione", sliderMin: "Bassa", sliderMid: "Media", sliderMax: "Altissima",
+        formatSlider: (v) => `${v}% (${Math.round(v * 1.8)} urti/s)`,
+        body: `<p>Nella zona intermedia, l'acqua sopraffusa congela sui cristalli formando <strong class="text-white">graupel</strong>. Gli urti trasferiscono carica negativa (−) al graupel e positiva (+) ai cristalli leggeri.</p>`,
+        calloutTitle: "Il meccanismo non-induttivo", calloutText: "Intorno ai -15°C / -20°C il graupel in caduta acquista carica negativa."
+      },
+      {
+        id: 3, shortTitle: "3. Il Condensatore", title: "Separazione delle Cariche: Il Condensatore", subtitle: "Polarizzazione della nube e induzione al suolo",
+        hint: "Modello a condensatore gigante | L'aria funge da isolante",
+        sliderLabel: "Accumulo di Carica Elettrica", sliderMin: "Iniziale", sliderMid: "Intenso", sliderMax: "Critico",
+        formatSlider: (v) => `${(v * 0.45).toFixed(1)} kV/m`,
+        body: `<p>La nube accumula carica positiva (+) in alto e negativa (−) alla base, inducendo cariche positive (+) sul terreno sottostante.</p>`,
+        calloutTitle: "Perché non scocca subito il fulmine?", calloutText: "Finché il campo elettrico non supera la rigidità dielettrica dell'aria, le cariche restano separate."
+      },
+      {
+        id: 4, shortTitle: "4. Ionizzazione Aria", title: "Ionizzazione dell'Aria (Zoom Atomico)", subtitle: "Rottura dielettrica e formazione del plasma",
+        hint: "Scala atomica (~10⁻¹⁰ m) | Rigidità dielettrica dell'aria temporalesca",
+        sliderLabel: "Intensità Campo Elettrico Locale", sliderMin: "100 kV/m", sliderMid: "1.500 kV/m", sliderMax: "3.000 kV/m",
+        formatSlider: (v) => `${Math.round(v * 30)} kV/m`,
+        body: `<p>Oltre la soglia critica, il campo elettrico strappa gli elettroni dagli atomi generando una valanga ionizzante e un canale di <strong class="text-amber-300">plasma conduttivo</strong>.</p>`,
+        calloutTitle: "Cos'è il plasma?", calloutText: "È il quarto stato della materia: un gas ionizzato capace di condurre correnti elevate."
+      },
+      {
+        id: 5, shortTitle: "5. Scarica Guida", title: "Scarica Guida (Stepped Leader) ed Effluvio", subtitle: "Avanzamento a scatti e fenomeno di effluvio dal suolo",
+        hint: "Passi di 20–50 m | Pause di 20–50 µs | Effluvio sotto i 100 m",
+        sliderLabel: "Velocità di Propagazione", sliderMin: "Lenta", sliderMid: "Reale (scalata)", sliderMax: "Rapida",
+        formatSlider: (v) => `${(0.4 + v * 0.012).toFixed(2)} m/µs`,
+        body: `<p>La scarica guida avanza a scatti verso il suolo; sotto i 100 m si attivano i canali ascendenti positivi dell'<strong class="text-orange-300">effluvio</strong>.</p>`,
+        calloutTitle: "Usa il pulsante Slow-Motion (10.000 fps)!", calloutText: "Osserva l'alternanza tra pause e scatti della scarica guida."
+      },
+      {
+        id: 6, shortTitle: "6. Scarica di Ritorno", title: "Cortocircuito e Scarica di Ritorno (Il Fulmine)", subtitle: "Chiusura del circuito e lampo abbagliante",
+        hint: "Contatto a 10–15 m | Durata ~7,5 ms | Picco ~30 kA | ~30.000 K",
+        sliderLabel: "Potenza della Scarica (Corrente)", sliderMin: "10 kA", sliderMid: "30 kA (Media)", sliderMax: "100 kA (Superbolt)",
+        formatSlider: (v) => `${Math.round(10 + v * 0.9)} kA`,
+        body: `<p>Al contatto tra scarica guida ed effluvio si chiude il circuito: la <strong class="text-amber-300">scarica di ritorno</strong> risale verso la nube a ~100.000 km/s.</p>`,
+        calloutTitle: "Perché il fulmine sembra tremolare?", calloutText: "Spesso lungo lo stesso canale avvengono 3–4 scariche successive ravvicinate."
+      }
+    ];
+
+    const state = {
+      currentPhase: 1, isPlaying: true, isSlowMo: false, paramValue: 75,
+      time: 0, lastTimestamp: 0, width: 800, height: 500, dpr: 1,
+      particles: [], graupelList: [], crystalList: [], sparks: [],
+      atomIonized: false, atomResetTimer: 0, electronPos: { x: 0, y: 0 }, protonPos: { x: 0, y: 0 }, avalancheParticles: [],
+      leaderSegments: [], leaderTip: { x: 0, y: 0 }, leaderStepTimer: 0, leaderPaused: false,
+      upwardStreamers: [], connectedStreamer: null, returnStrokeAlpha: 0, flashAlpha: 0, strokeCount: 0,
+      phase6Stage: 'descending', stageTimer: 0
+    };
+
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function initUI() {
+      const timelineEl = document.getElementById('phase-timeline');
+      const dotsEl = document.getElementById('doc-dots');
+      PHASES.forEach((p) => {
+        const btn = document.createElement('button');
+        btn.id = `phase-btn-${p.id}`;
+        btn.type = 'button';
+        btn.className = 'px-2.5 py-2 rounded-xl text-left text-xs font-medium border transition flex items-center justify-between gap-1 truncate cursor-pointer';
+        btn.innerHTML = `<span class="truncate">${p.shortTitle}</span>`;
+        btn.addEventListener('click', () => setPhase(p.id));
+        timelineEl.appendChild(btn);
+
+        const dot = document.createElement('button');
+        dot.id = `doc-dot-${p.id}`;
+        dot.type = 'button';
+        dot.className = 'w-2 h-2 rounded-full transition-all cursor-pointer';
+        dot.addEventListener('click', () => setPhase(p.id));
+        dotsEl.appendChild(dot);
+      });
+
+      document.getElementById('btn-prev').addEventListener('click', () => setPhase(state.currentPhase > 1 ? state.currentPhase - 1 : 6));
+      document.getElementById('btn-next').addEventListener('click', () => setPhase(state.currentPhase < 6 ? state.currentPhase + 1 : 1));
+      document.getElementById('btn-doc-prev').addEventListener('click', () => setPhase(state.currentPhase > 1 ? state.currentPhase - 1 : 6));
+      document.getElementById('btn-doc-next').addEventListener('click', () => setPhase(state.currentPhase < 6 ? state.currentPhase + 1 : 1));
+      document.getElementById('btn-play').addEventListener('click', togglePlay);
+      document.getElementById('btn-slowmo').addEventListener('click', toggleSlowMo);
+      document.getElementById('param-slider').addEventListener('input', (e) => { state.paramValue = parseInt(e.target.value, 10) || 10; updateSliderDisplay(); });
+      document.getElementById('btn-trigger-lightning').addEventListener('click', () => { resetPhaseSimulation(6); state.isPlaying = true; updatePlayButton(); });
+
+      canvas.addEventListener('click', () => {
+        if (state.currentPhase === 5 || state.currentPhase === 6) resetPhaseSimulation(state.currentPhase);
+        else if (state.currentPhase === 4 && state.atomIonized) resetPhaseSimulation(4);
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      applyCanvasSize();
+      setPhase(1);
+    }
+
+    function applyCanvasSize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.width = Math.max(200, rect.width);
+      state.height = Math.max(200, rect.height);
+      canvas.width = Math.floor(state.width * state.dpr);
+      canvas.height = Math.floor(state.height * state.dpr);
+      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      state.lastTimestamp = 0;
+    }
+
+    function resizeCanvas() {
+      applyCanvasSize();
+      resetPhaseSimulation(state.currentPhase);
+    }
+
+    function togglePlay() { state.isPlaying = !state.isPlaying; updatePlayButton(); }
+    function updatePlayButton() {
+      const label = document.getElementById('label-play');
+      const icon = document.getElementById('icon-play');
+      if (state.isPlaying) {
+        label.textContent = 'Pausa';
+        icon.innerHTML = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6.75 5.25a.75.75 0 01.75-.75H9a.75.75 0 01.75.75v9.5a.75.75 0 01-.75.75H7.5a.75.75 0 01-.75-.75v-9.5zm4.5 0a.75.75 0 01.75-.75h1.5a.75.75 0 01.75.75v9.5a.75.75 0 01-.75.75H12a.75.75 0 01-.75-.75v-9.5z" clip-rule="evenodd"/></svg>`;
+      } else {
+        label.textContent = 'Riprendi';
+        icon.innerHTML = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>`;
+      }
+    }
+
+    function toggleSlowMo() {
+      state.isSlowMo = !state.isSlowMo;
+      const btn = document.getElementById('btn-slowmo');
+      const dot = document.getElementById('slowmo-dot');
+      const banner = document.getElementById('slowmo-banner');
+      btn.classList.toggle('border-amber-500/60', state.isSlowMo);
+      btn.classList.toggle('bg-amber-500/10', state.isSlowMo);
+      btn.classList.toggle('text-amber-200', state.isSlowMo);
+      dot.classList.toggle('bg-amber-400', state.isSlowMo);
+      dot.classList.toggle('animate-ping', state.isSlowMo);
+      banner.classList.toggle('hidden', !state.isSlowMo);
+    }
+
+    function updateSliderDisplay() { document.getElementById('slider-value').textContent = PHASES[state.currentPhase - 1].formatSlider(state.paramValue); }
+
+    function setPhase(phaseId) {
+      state.currentPhase = phaseId;
+      const p = PHASES[phaseId - 1];
+      PHASES.forEach((item) => {
+        const btn = document.getElementById(`phase-btn-${item.id}`);
+        const dot = document.getElementById(`doc-dot-${item.id}`);
+        if (item.id === phaseId) {
+          btn.className = 'px-2.5 py-2 rounded-xl text-left text-xs font-semibold border border-sky-400/70 bg-sky-500/20 text-white shadow-sm shadow-sky-500/10 transition flex items-center justify-between gap-1 truncate cursor-pointer';
+          dot.className = 'w-5 h-2 rounded-full bg-sky-400 transition-all cursor-pointer';
+        } else {
+          btn.className = 'px-2.5 py-2 rounded-xl text-left text-xs font-medium border border-slate-800 bg-storm-950/60 text-slate-400 hover:text-slate-200 hover:border-slate-700 transition flex items-center justify-between gap-1 truncate cursor-pointer';
+          dot.className = 'w-2 h-2 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer';
+        }
+      });
+
+      document.getElementById('canvas-phase-badge').textContent = `FASE ${p.id}/6`;
+      document.getElementById('canvas-phase-title').textContent = p.title;
+      document.getElementById('canvas-hint').textContent = p.hint;
+      document.getElementById('doc-step-num').textContent = `FASE ${p.id} DI 6`;
+      document.getElementById('doc-subtitle').textContent = p.subtitle;
+      document.getElementById('doc-title').textContent = p.title;
+      document.getElementById('doc-body').innerHTML = p.body;
+      document.getElementById('doc-callout-title').textContent = p.calloutTitle;
+      document.getElementById('doc-callout-text').textContent = p.calloutText;
+      document.getElementById('slider-label').textContent = p.sliderLabel;
+      document.getElementById('slider-min').textContent = p.sliderMin;
+      document.getElementById('slider-mid').textContent = p.sliderMid;
+      document.getElementById('slider-max').textContent = p.sliderMax;
+      updateSliderDisplay();
+      document.getElementById('btn-trigger-lightning').classList.toggle('hidden', phaseId !== 6);
+      resetPhaseSimulation(phaseId);
+    }
+
+    function resetPhaseSimulation(phaseId) {
+      const W = state.width, H = state.height;
+      state.particles = []; state.graupelList = []; state.crystalList = []; state.sparks = []; state.avalancheParticles = [];
+      if (phaseId === 1) {
+        for (let i = 0; i < 95; i++) {
+          const yNorm = Math.random();
+          state.particles.push({ x: W * (0.22 + Math.random() * 0.56), y: H * (0.14 + yNorm * 0.62), size: 2 + Math.random() * 3, zone: yNorm < 0.32 ? 'ice' : (yNorm < 0.68 ? 'mixed' : 'water') });
+        }
+      } else if (phaseId === 2) {
+        for (let i = 0; i < 16; i++) state.graupelList.push({ x: W * (0.12 + Math.random() * 0.76), y: Math.random() * H, r: 12 + Math.random() * 7, vy: 35 + Math.random() * 25, charge: -1, flash: 0 });
+        for (let i = 0; i < 48; i++) state.crystalList.push({ x: W * (0.08 + Math.random() * 0.84), y: Math.random() * H, r: 4 + Math.random() * 3, vy: -(45 + Math.random() * 40), isSupercooled: i % 3 === 0, charge: 0, rot: Math.random() * Math.PI });
+      } else if (phaseId === 3) {
+        for (let i = 0; i < 28; i++) state.particles.push({ type: '+', x: W * (0.2 + Math.random() * 0.6), y: H * (0.12 + Math.random() * 0.16), phase: Math.random() * Math.PI * 2 });
+        for (let i = 0; i < 34; i++) state.particles.push({ type: '-', x: W * (0.24 + Math.random() * 0.52), y: H * (0.44 + Math.random() * 0.16), phase: Math.random() * Math.PI * 2 });
+        for (let i = 0; i < 26; i++) state.particles.push({ type: '+ground', x: W * (0.15 + Math.random() * 0.7), y: H * 0.87 - Math.random() * 6, phase: Math.random() * Math.PI * 2 });
+      } else if (phaseId === 4) {
+        state.atomIonized = false; state.atomResetTimer = 0;
+        state.protonPos = { x: W * 0.5, y: H * 0.5 }; state.electronPos = { x: W * 0.5 + 45, y: H * 0.5 };
+        for (let i = 0; i < 18; i++) state.avalancheParticles.push({ x: W * (0.15 + Math.random() * 0.7), y: H * (0.22 + Math.random() * 0.56), ionized: false, eY: 0, pY: 0 });
+      } else {
+        const startX = W * (0.42 + (Math.random() - 0.5) * 0.12), startY = H * 0.34, groundY = H * 0.88;
+        state.leaderSegments = [{ x1: startX, y1: startY, x2: startX, y2: startY + 8, isMain: true, alpha: 1 }];
+        state.leaderTip = { x: startX, y: startY + 8 }; state.leaderStepTimer = 0; state.leaderPaused = false;
+        state.upwardStreamers = [
+          { baseX: W * 0.28, baseY: groundY - 26, tipX: W * 0.28, tipY: groundY - 26, active: false, height: 0 },
+          { baseX: W * 0.52, baseY: groundY - 42, tipX: W * 0.52, tipY: groundY - 42, active: false, height: 0 },
+          { baseX: W * 0.72, baseY: groundY - 22, tipX: W * 0.72, tipY: groundY - 22, active: false, height: 0 }
+        ];
+        state.connectedStreamer = null; state.returnStrokeAlpha = 0; state.flashAlpha = 0; state.phase6Stage = 'descending'; state.stageTimer = 0;
+      }
+    }
+
+    function update(rawDt) {
+      if (!state.isPlaying) return;
+      const dt = Math.min(rawDt, 0.05) * (state.isSlowMo ? 0.18 : 1.0);
+      state.time += dt;
+      const W = state.width, H = state.height, intensity = state.paramValue / 100;
+
+      if (state.currentPhase === 1) {
+        const speedMult = 0.4 + intensity * 1.6;
+        state.particles.forEach((p) => {
+          p.y += (Math.abs(p.x - W * 0.5) / (W * 0.32) < 0.55 ? -45 * speedMult : 32 * speedMult) * dt;
+          if (p.y < H * 0.14) { p.y = H * 0.15; p.x = W * (0.22 + Math.random() * 0.56); }
+          if (p.y > H * 0.74) { p.y = H * 0.73; p.x = W * (0.4 + Math.random() * 0.2); }
+          const yNorm = (p.y - H * 0.14) / (H * 0.62);
+          p.zone = yNorm < 0.32 ? 'ice' : (yNorm < 0.68 ? 'mixed' : 'water');
+        });
+        updateTelemetry('Quota / Nube', '0 – 12 km', 'Isoterme', '+15°C → -45°C', 'Updraft', `${Math.round(8 + state.paramValue * 0.37)} m/s`, 'Stato', 'Convezione');
+      } else if (state.currentPhase === 2) {
+        const speedMult = 0.5 + intensity * 1.5;
+        state.graupelList.forEach((g) => { g.y += g.vy * speedMult * dt; if (g.flash > 0) g.flash = Math.max(0, g.flash - dt * 3); if (g.y > H + 20) { g.y = -20; g.x = W * (0.12 + Math.random() * 0.76); } });
+        state.crystalList.forEach((c) => {
+          c.y += c.vy * speedMult * dt; c.rot += dt * 1.5;
+          if (c.y < -15) { c.y = H + 15; c.x = W * (0.08 + Math.random() * 0.84); c.charge = 0; }
+          state.graupelList.forEach((g) => {
+            const dx = c.x - g.x, dy = c.y - g.y, dist = Math.hypot(dx, dy);
+            if (dist < g.r + c.r) {
+              if (c.isSupercooled) { g.flash = 1.0; c.y = H + 15; spawnSparks(g.x, g.y, '#38bdf8', 5); }
+              else if (c.charge === 0) { c.charge = 1; g.flash = 1.0; c.x += (dx / (dist || 1)) * 12; spawnSparks((c.x + g.x) / 2, (c.y + g.y) / 2, '#fb923c', 7); }
+            }
+          });
+        });
+        updateSparks(dt);
+        updateTelemetry('Quota Zona Mista', '~5,5 – 7,5 km', 'Temperatura', '-15°C / -25°C', 'Carica Graupel', 'Negativa (−)', 'Carica Cristalli', 'Positiva (+)');
+      } else if (state.currentPhase === 3) {
+        updateTelemetry('Capacità Nube', 'Condensatore', 'Dielettrico', 'Aria Isolante', 'Campo Elettrico', `${(state.paramValue * 0.45).toFixed(1)} kV/m`, 'Induzione Suolo', 'Cariche (+)');
+      } else if (state.currentPhase === 4) {
+        const fieldStrength = state.paramValue * 30, threshold = 1650, cx = W * 0.5, cy = H * 0.5;
+        if (!state.atomIonized) {
+          const stretch = (fieldStrength / threshold) * 58, angle = state.time * (5 + intensity * 6);
+          state.protonPos = { x: cx + Math.cos(angle + Math.PI) * 4, y: cy - stretch * 0.22 };
+          state.electronPos = { x: cx + Math.cos(angle) * (46 - stretch * 0.25), y: cy + stretch + Math.sin(angle) * (24 + stretch * 0.3) };
+          if (fieldStrength >= threshold) { state.atomIonized = true; state.atomResetTimer = 0; spawnSparks(state.electronPos.x, state.electronPos.y, '#38bdf8', 18); }
+        } else {
+          state.protonPos.y -= (95 + intensity * 80) * dt;
+          state.electronPos.y += (240 + intensity * 180) * dt;
+          state.avalancheParticles.forEach((ap) => {
+            if (!ap.ionized && state.electronPos.y > ap.y - 30) { ap.ionized = true; ap.eY = ap.y; ap.pY = ap.y; spawnSparks(ap.x, ap.y, '#7dd3fc', 4); }
+            if (ap.ionized) { ap.eY += 190 * dt; ap.pY -= 70 * dt; }
+          });
+          state.atomResetTimer += dt;
+          if (state.atomResetTimer > 2.6) resetPhaseSimulation(4);
+        }
+        updateSparks(dt);
+        updateTelemetry('Scala Spaziale', '~10⁻¹⁰ m', 'Soglia Rottura', '1.650 kV/m', 'Campo Attuale', `${Math.round(fieldStrength)} kV/m`, 'Stato Aria', state.atomIonized ? 'PLASMA' : 'Isolante');
+      } else {
+        const groundY = H * 0.88, speedMult = 0.5 + intensity * 1.3;
+        if (state.phase6Stage === 'descending') {
+          state.leaderStepTimer += dt * speedMult;
+          const stepInterval = 0.16;
+          state.leaderPaused = state.leaderStepTimer < stepInterval * 0.65;
+          if (!state.leaderPaused && state.leaderStepTimer >= stepInterval) { state.leaderStepTimer = 0; advanceSteppedLeader(groundY); }
+          if (groundY - state.leaderTip.y < H * 0.28) {
+            state.upwardStreamers.forEach((st) => {
+              st.active = true;
+              const attraction = Math.max(0.25, 1.3 - Math.abs(st.baseX - state.leaderTip.x) / (W * 0.4));
+              st.height = Math.min(H * 0.14, st.height + 48 * attraction * speedMult * dt);
+              st.tipY = st.baseY - st.height;
+              st.tipX = st.baseX + (state.leaderTip.x - st.baseX) * (st.height / (H * 0.35));
+              if (Math.hypot(state.leaderTip.x - st.tipX, state.leaderTip.y - st.tipY) < 28 || state.leaderTip.y >= st.tipY) {
+                state.connectedStreamer = st;
+                if (state.currentPhase === 5) { state.phase6Stage = 'cooldown'; state.stageTimer = 0; spawnSparks(st.tipX, st.tipY, '#fb923c', 22); }
+                else triggerReturnStroke(st);
+              }
+            });
+          }
+        } else if (state.phase6Stage === 'return') {
+          state.stageTimer += dt; state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.8); state.returnStrokeAlpha = Math.max(0, 1 - state.stageTimer * 0.85);
+          if (state.stageTimer > 1.3) { state.phase6Stage = 'cooldown'; state.stageTimer = 0; }
+        } else {
+          state.stageTimer += dt;
+          if (state.stageTimer > (state.isSlowMo ? 0.6 : 1.4)) resetPhaseSimulation(state.currentPhase);
+        }
+        updateSparks(dt);
+        if (state.currentPhase === 5) {
+          const altMeters = Math.max(12, Math.round(((groundY - state.leaderTip.y) / (groundY - H * 0.34)) * 2200));
+          updateTelemetry('Quota Punta', `${altMeters} m`, 'Passo / Pausa', '30 m / 40 µs', 'Velocità Media', `${(0.4 + state.paramValue * 0.012).toFixed(2)} m/µs`, 'Effluvio Suolo', altMeters < 650 ? 'ATTIVO' : 'In attesa');
+        } else {
+          updateTelemetry('Durata Totale', '7,5 ms', 'Corrente Picco', `${Math.round(10 + state.paramValue * 0.9)} kA`, 'Temp. Plasma', '30.000 K', 'Scariche Obs.', `#${state.strokeCount}`);
+        }
+      }
+    }
+
+    function advanceSteppedLeader(groundY) {
+      const tip = state.leaderTip;
+      if (tip.y >= groundY - 15) return;
+      const stepLen = 18 + Math.random() * 14, angle = Math.PI / 2 + (Math.random() - 0.5) * 0.85 + (state.width * 0.52 - tip.x) * 0.006;
+      const nx = Math.max(state.width * 0.15, Math.min(state.width * 0.85, tip.x + Math.cos(angle) * stepLen));
+      const ny = Math.min(groundY - 12, tip.y + Math.abs(Math.sin(angle)) * stepLen);
+      state.leaderSegments.push({ x1: tip.x, y1: tip.y, x2: nx, y2: ny, isMain: true, alpha: 1 });
+      if (Math.random() < 0.35 && state.leaderSegments.length > 2) {
+        const bAngle = angle + (Math.random() > 0.5 ? 0.55 : -0.55);
+        state.leaderSegments.push({ x1: nx, y1: ny, x2: nx + Math.cos(bAngle) * stepLen * 1.1, y2: ny + Math.abs(Math.sin(bAngle)) * stepLen * 1.1, isMain: false, alpha: 0.75 });
+      }
+      state.leaderTip = { x: nx, y: ny };
+      spawnSparks(nx, ny, '#7dd3fc', 6);
+    }
+
+    function triggerReturnStroke(streamer) {
+      state.phase6Stage = 'return'; state.stageTimer = 0; state.flashAlpha = 0.85; state.returnStrokeAlpha = 1.0; state.strokeCount++;
+      state.leaderSegments.push({ x1: state.leaderTip.x, y1: state.leaderTip.y, x2: streamer.tipX, y2: streamer.tipY, isMain: true, alpha: 1 });
+      spawnSparks(streamer.tipX, streamer.tipY, '#ffffff', 35);
+    }
+
+    function spawnSparks(x, y, color, count) {
+      for (let i = 0; i < count; i++) { const a = Math.random() * Math.PI * 2, spd = 25 + Math.random() * 90; state.sparks.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 0.35 + Math.random() * 0.35, maxLife: 0.7, color }); }
+    }
+
+    function updateSparks(dt) {
+      for (let i = state.sparks.length - 1; i >= 0; i--) { const s = state.sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; if (s.life <= 0) state.sparks.splice(i, 1); }
+    }
+
+    function updateTelemetry(l1, v1, l2, v2, l3, v3, l4, v4) {
+      document.getElementById('tel-1-label').textContent = l1; document.getElementById('tel-1-val').textContent = v1;
+      document.getElementById('tel-2-label').textContent = l2; document.getElementById('tel-2-val').textContent = v2;
+      document.getElementById('tel-3-label').textContent = l3; document.getElementById('tel-3-val').textContent = v3;
+      document.getElementById('tel-4-label').textContent = l4; document.getElementById('tel-4-val').textContent = v4;
+    }
+
+    function render() {
+      const W = state.width, H = state.height;
+      ctx.clearRect(0, 0, W, H);
+      if (state.currentPhase === 1) renderPhase1(W, H);
+      else if (state.currentPhase === 2) renderPhase2(W, H);
+      else if (state.currentPhase === 3) renderPhase3(W, H);
+      else if (state.currentPhase === 4) renderPhase4(W, H);
+      else renderPhase5And6(W, H, state.currentPhase === 6);
+      if (state.flashAlpha > 0.01) { ctx.fillStyle = `rgba(224, 242, 254, ${state.flashAlpha * 0.55})`; ctx.fillRect(0, 0, W, H); }
+    }
+
+    function drawStormSkyAndGround(W, H, groundRatio = 0.88) {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * groundRatio);
+      skyGrad.addColorStop(0, '#050811'); skyGrad.addColorStop(0.55, '#0c152a'); skyGrad.addColorStop(1, '#16223d');
+      ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H);
+      const groundY = H * groundRatio;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, groundY, W, H - groundY);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+      return groundY;
+    }
+
+    function drawCumulonimbusShape(W, H, topY, baseY) {
+      ctx.save(); ctx.beginPath();
+      ctx.moveTo(W * 0.22, baseY); ctx.lineTo(W * 0.78, baseY);
+      ctx.bezierCurveTo(W * 0.84, baseY - (baseY - topY) * 0.3, W * 0.76, topY + (baseY - topY) * 0.35, W * 0.86, topY + 25);
+      ctx.quadraticCurveTo(W * 0.90, topY, W * 0.50, topY); ctx.quadraticCurveTo(W * 0.10, topY, W * 0.14, topY + 25);
+      ctx.bezierCurveTo(W * 0.24, topY + (baseY - topY) * 0.35, W * 0.16, baseY - (baseY - topY) * 0.3, W * 0.22, baseY);
+      ctx.closePath(); ctx.fillStyle = 'rgba(20, 30, 48, 0.95)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+    }
+
+    function renderPhase1(W, H) {
+      const groundY = drawStormSkyAndGround(W, H, 0.90), topY = H * 0.13, baseY = H * 0.77;
+      drawCumulonimbusShape(W, H, topY, baseY);
+      state.particles.forEach((p) => { ctx.beginPath(); ctx.fillStyle = p.zone === 'ice' ? '#e0e7ff' : (p.zone === 'mixed' ? '#38bdf8' : '#34d399'); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); });
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+      for (let i = 0; i < 18; i++) { const rx = W * (0.3 + (i / 18) * 0.4), ry = baseY + ((state.time * 180 + i * 37) % (groundY - baseY - 10)); ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 10); ctx.stroke(); }
+    }
+
+    function renderPhase2(W, H) {
+      ctx.fillStyle = '#070c1a'; ctx.fillRect(0, 0, W, H);
+      state.crystalList.forEach((c) => { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fillStyle = c.charge > 0 ? '#fb923c' : '#93c5fd'; ctx.fill(); });
+      state.graupelList.forEach((g) => { ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.fillStyle = '#e2e8f0'; ctx.fill(); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke(); });
+      renderSparks();
+    }
+
+    function renderPhase3(W, H) {
+      const groundY = drawStormSkyAndGround(W, H, 0.88), topY = H * 0.11, baseY = H * 0.65;
+      drawCumulonimbusShape(W, H, topY, baseY);
+      state.particles.forEach((p) => drawChargeBadge(p.x + Math.sin(state.time * 2 + p.phase) * 3, p.y + Math.cos(state.time * 2 + p.phase) * 2, p.type === '-' ? '−' : '+', p.type === '-' ? '#38bdf8' : '#fb923c', 'rgba(15, 23, 42, 0.6)'));
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.85)'; ctx.font = '600 11px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('ARIA = DIELETTRICO (ISOLANTE DEL CONDENSATORE)', W * 0.5, (baseY + groundY) * 0.5 + 4);
+    }
+
+    function drawChargeBadge(x, y, symbol, color, bg) {
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = color; ctx.font = 'bold 12px JetBrains Mono'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(symbol, x, y + 0.5); ctx.restore();
+    }
+
+    function renderPhase4(W, H) {
+      ctx.fillStyle = '#060a16'; ctx.fillRect(0, 0, W, H);
+      state.avalancheParticles.forEach((ap) => { if (!ap.ionized) { ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'; ctx.beginPath(); ctx.arc(ap.x, ap.y, 10, 0, Math.PI * 2); ctx.stroke(); } else { drawChargeBadge(ap.x, ap.pY, '+', '#fb923c', 'rgba(249, 115, 22, 0.2)'); drawChargeBadge(ap.x + 8, ap.eY, '−', '#38bdf8', 'rgba(56, 189, 248, 0.3)'); } });
+      ctx.beginPath(); ctx.arc(state.protonPos.x, state.protonPos.y, 18, 0, Math.PI * 2); ctx.fillStyle = '#ea580c'; ctx.fill();
+      ctx.beginPath(); ctx.arc(state.electronPos.x, state.electronPos.y, 12, 0, Math.PI * 2); ctx.fillStyle = '#0284c7'; ctx.fill();
+      renderSparks();
+    }
+
+    function renderPhase5And6(W, H, isPhase6) {
+      const groundY = drawStormSkyAndGround(W, H, 0.88), baseCloudY = H * 0.34;
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, W, baseCloudY);
+      drawGroundObjects(W, groundY);
+      state.leaderSegments.forEach((seg) => { ctx.beginPath(); ctx.moveTo(seg.x1, seg.y1); ctx.lineTo(seg.x2, seg.y2); ctx.strokeStyle = seg.isMain ? 'rgba(125, 211, 252, 0.9)' : 'rgba(56, 189, 248, 0.45)'; ctx.lineWidth = seg.isMain ? 2.6 : 1.3; ctx.stroke(); });
+      state.upwardStreamers.forEach((st) => { if (!st.active) return; ctx.beginPath(); ctx.moveTo(st.baseX, st.baseY); ctx.lineTo(st.tipX, st.tipY); ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.5; ctx.stroke(); });
+      if (isPhase6 && state.returnStrokeAlpha > 0.01 && state.connectedStreamer) {
+        ctx.beginPath();
+        state.leaderSegments.forEach((seg, idx) => { if (seg.isMain) { if (idx === 0) ctx.moveTo(seg.x1, seg.y1); ctx.lineTo(seg.x2, seg.y2); } });
+        ctx.lineTo(state.connectedStreamer.baseX, state.connectedStreamer.baseY);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${state.returnStrokeAlpha})`; ctx.lineWidth = 6; ctx.stroke();
+      }
+      renderSparks();
+    }
+
+    function drawGroundObjects(W, groundY) {
+      [0.28, 0.52, 0.72].forEach((ratio, idx) => {
+        const tx = W * ratio, h = idx === 1 ? 42 : 20;
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(tx - 6, groundY); ctx.lineTo(tx, groundY - h); ctx.lineTo(tx + 6, groundY); ctx.stroke();
+        drawChargeBadge(tx, groundY + 14, '+', '#fb923c', 'rgba(249, 115, 22, 0.25)');
+      });
+    }
+
+    function renderSparks() { state.sparks.forEach((s) => { ctx.save(); ctx.globalAlpha = Math.max(0, s.life / s.maxLife); ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }); }
+
+    function mainLoop(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const rawDt = (timestamp - state.lastTimestamp) / 1000;
+      state.lastTimestamp = timestamp;
+      update(rawDt);
+      render();
+      requestAnimationFrame(mainLoop);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { initUI(); requestAnimationFrame(mainLoop); });
+  </script>
+</body>
+</html>

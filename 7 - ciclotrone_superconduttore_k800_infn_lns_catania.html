@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ciclotrone Superconduttore K800 — INFN-LNS Catania</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #090d16; color: #e2e8f0; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        input[type=range] { -webkit-appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%;
+            background: #22d3ee; cursor: pointer; margin-top: -6px; box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-cyan-500/30">
+    <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center shadow-lg shadow-cyan-500/25 border border-cyan-400/30">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Ciclotrone Superconduttore K800 (CS)</h1>
+                        <span class="hidden md:inline-block px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">INFN — LNS Catania</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Criostato LHe (4.2 K) &bull; B₀ fino a 4.8 T &bull; 3 Settori Spiralati &amp; 3 Dees RF &bull; K<sub>b</sub> = 800, K<sub>f</sub> = 200</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btnInjectIon" class="px-3.5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-md shadow-cyan-600/20">
+                    Inietta Pacchetto
+                </button>
+                <button id="btnAutoPulse" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+                    <span id="pulseIndicator" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    Fascio Pulsato
+                </button>
+                <button id="btnPause" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs sm:text-sm font-medium transition">
+                    Pausa
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div class="lg:col-span-8 flex flex-col gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl relative overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+                    <div class="flex flex-wrap items-center gap-3 text-xs">
+                        <span class="flex items-center gap-1.5 text-cyan-400 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>Fascio Accelerato</span>
+                        <span class="flex items-center gap-1.5 text-indigo-300 font-medium"><span class="w-2.5 h-2.5 rounded bg-indigo-500/40 border border-indigo-400 inline-block"></span>3 Settori Spiralati (Hills)</span>
+                        <span class="flex items-center gap-1.5 text-amber-300 font-medium"><span class="w-2.5 h-2.5 rounded bg-amber-500/30 border border-amber-400 inline-block"></span>3 Dees RF (Valli)</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-400">
+                        <span class="hidden sm:inline font-mono text-[11px] text-cyan-300 bg-cyan-950/70 border border-cyan-800/60 px-2 py-0.5 rounded">Criostato: 4.2 K (LHe)</span>
+                        <span>Velocità:</span>
+                        <select id="simSpeed" class="bg-slate-800 border border-slate-700 rounded px-2 py-0.5 text-slate-200 focus:outline-none">
+                            <option value="0.4">0.4x (Rallentata)</option>
+                            <option value="1" selected>1.0x (Normale)</option>
+                            <option value="2.2">2.2x (Veloce)</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="cycloContainer" class="w-full h-[380px] sm:h-[440px] rounded-xl bg-slate-950 border border-slate-800/80 relative">
+                    <canvas id="cyclotronCanvas" class="w-full h-full block rounded-xl"></canvas>
+                </div>
+                <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-400 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/60">
+                    <div><strong class="text-cyan-400">1. Campo Isocrono B(r):</strong> Bobine superconduttrici NbTi compensano l'aumento relativistico di massa &gamma;(r).</div>
+                    <div><strong class="text-amber-300">2. Accelerazione RF (3 Dees):</strong> Nei 6 gap tra Dees e Hills il campo elettrico oscilla a f<sub>RF</sub> = h &middot; f<sub>c</sub>.</div>
+                    <div><strong class="text-emerald-400">3. Estrazione (R = 0.87 m):</strong> Deflettori elettrostatici (E₁, E₂) e canali magnetici inviano il fascio alle sale.</div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Telemetria Ciclotrone K800 &amp; Risonanza RF</h2>
+                    <span id="statusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-emerald-950 text-emerald-300 border border-emerald-700/60">Condizione di Isocronismo: OK</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                    <div class="bg-slate-950/90 border border-cyan-900/50 rounded-xl p-3">
+                        <div class="text-[11px] font-medium text-cyan-400 uppercase tracking-wide">1. Risonanza Ciclotrone &amp; RF</div>
+                        <div class="mt-1 flex items-baseline gap-1.5">
+                            <span id="telFreqRF" class="text-2xl font-bold font-mono text-white">34.20</span>
+                            <span class="text-xs font-mono text-cyan-400">MHz</span>
+                            <span class="ml-auto text-[11px] font-mono text-slate-400">h = <span id="telHarmonic" class="text-white font-bold">2</span></span>
+                        </div>
+                        <div class="mt-1 text-[11px] font-mono text-slate-400">f<sub>c</sub> = <span id="telFreqC" class="text-slate-200">17.10</span> MHz</div>
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>B₀: <span id="telB0" class="text-cyan-300">3.45</span> T</span>
+                            <span>&Delta;E/giro: <span id="telGainTurn" class="text-amber-300">1.85</span> MeV</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-emerald-900/50 rounded-xl p-3">
+                        <div class="text-[11px] font-medium text-emerald-400 uppercase tracking-wide">2. Estrazione (R<sub>ext</sub> = 0.87 m)</div>
+                        <div class="mt-1 flex items-baseline gap-1.5">
+                            <span id="telEnergyPerU" class="text-2xl font-bold font-mono text-emerald-400">45.0</span>
+                            <span class="text-xs font-mono text-emerald-400">MeV/u</span>
+                            <span class="ml-auto text-[11px] font-mono text-slate-300"><span id="telTotalEnergy">720</span> MeV</span>
+                        </div>
+                        <div class="mt-1 text-[11px] font-mono text-slate-400">Limite K<sub>b</sub>: <span id="telKbUsed" class="text-slate-200">512</span> / 800 MeV</div>
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>&beta;<sub>ext</sub>: <span id="telBetaExt" class="text-emerald-300">30.1% c</span></span>
+                            <span>Giri: <span id="telTurnsEst" class="text-white">~380</span></span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-amber-900/40 rounded-xl p-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[11px] font-medium text-amber-400 uppercase tracking-wide">3. Telemetria Live Ione</span>
+                            <span class="text-[10px] font-mono text-slate-400">Giro #<span id="telLiveTurn" class="text-white font-bold">0</span></span>
+                        </div>
+                        <div class="mt-1 flex items-baseline gap-1.5">
+                            <span id="telLiveEPerU" class="text-2xl font-bold font-mono text-amber-300">0.00</span>
+                            <span class="text-xs font-mono text-amber-300">MeV/u</span>
+                            <span class="ml-auto text-[11px] font-mono text-slate-400">r: <span id="telLiveR" class="text-white">0.00</span> m</span>
+                        </div>
+                        <div class="mt-1 text-[11px] font-mono text-slate-300 truncate">Stadio: <span id="telLiveStage" class="text-cyan-300">In attesa</span></div>
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>Fase RF &phi;: <span id="telLivePhase" class="text-white">0°</span></span>
+                            <span>Defl. E₁: <span id="telDeflKV" class="text-rose-400">68 kV/cm</span></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800/80 rounded-xl p-2.5">
+                    <div class="flex flex-wrap justify-between items-center text-[11px] text-slate-400 mb-1 px-1">
+                        <span>Profilo Radiale (r = 0 &rarr; R<sub>ext</sub> = 0.87 m)</span>
+                        <span class="font-mono text-slate-500">&gamma;<sub>ext</sub> = <span id="telGammaExt" class="text-cyan-300">1.048</span></span>
+                    </div>
+                    <div class="w-full h-[110px]">
+                        <canvas id="radialProfileCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-4 flex flex-col gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-2.5">1. Iniezione &amp; Specie Ionica</h3>
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800 mb-3">
+                    <button id="injAxialBtn" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow transition">Assiale (ECR)</button>
+                    <button id="injRadialBtn" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Radiale (Tandem)</button>
+                </div>
+                <select id="beamSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-medium focus:outline-none focus:border-cyan-500 transition">
+                    <option value="H2">²H⁺ — Deutone (Z=1, A=2, q=+1)</option>
+                    <option value="C12">¹²C⁴⁺ — Carbonio-12 (Z=6, A=12, q=+4)</option>
+                    <option value="O16" selected>¹⁶O⁶⁺ — Ossigeno-16 (Z=8, A=16, q=+6)</option>
+                    <option value="Ne20">²⁰Ne⁷⁺ — Neon-20 (Z=10, A=20, q=+7)</option>
+                    <option value="Ca40">⁴⁰Ca¹²⁺ — Calcio-40 (Z=20, A=40, q=+12)</option>
+                    <option value="Ni58">⁵⁸Ni¹⁵⁺ — Nichel-58 (Z=28, A=58, q=+15)</option>
+                    <option value="Au197">¹⁹⁷Au²⁷⁺ — Oro-197 (Z=79, A=197, q=+27)</option>
+                </select>
+                <div id="tandemStripperInfo" class="hidden mt-2.5 p-2.5 rounded-xl bg-amber-950/30 border border-amber-700/40 text-xs text-amber-200">
+                    Ingresso <strong id="tandemInQ" class="text-sky-300">+2</strong> &rarr; Stripper interno &rarr; <strong id="tandemOutQ" class="text-amber-300">+6</strong>.
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-1.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">2. Magneti Superconduttori (B₀)</h3>
+                    <span class="text-[10px] font-mono text-indigo-300">2.2 - 4.8 T</span>
+                </div>
+                <div class="flex justify-between items-baseline mb-1">
+                    <label class="text-xs text-slate-400">Campo B₀:</label>
+                    <div class="font-mono text-lg font-bold text-indigo-300"><span id="valB0">3.45</span> <span class="text-xs font-normal">T</span></div>
+                </div>
+                <input type="range" id="sliderB0" min="2.20" max="4.80" step="0.05" value="3.45" class="w-full">
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex-1 flex flex-col">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2.5">3. Cavità Radiofrequenza (3 Dees)</h3>
+                <div class="mb-3">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-400">Tensione Dee (V<sub>Dee</sub>):</span>
+                        <span class="font-mono font-bold text-amber-300"><span id="valVDee">85</span> kV</span>
+                    </div>
+                    <input type="range" id="sliderVDee" min="40" max="100" step="5" value="85" class="w-full">
+                </div>
+                <div class="mb-3">
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button class="harm-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-slate-950 border border-slate-800 text-slate-400" data-h="1">h = 1</button>
+                        <button class="harm-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-amber-500/20 border border-amber-400 text-amber-300" data-h="2">h = 2</button>
+                        <button class="harm-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-slate-950 border border-slate-800 text-slate-400" data-h="3">h = 3</button>
+                        <button class="harm-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-slate-950 border border-slate-800 text-slate-400" data-h="4">h = 4</button>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-400">Sintonia &Delta;f<sub>RF</sub>:</span>
+                        <span class="font-mono font-semibold text-cyan-300" id="valDetune">0.0 kHz (Isocrono)</span>
+                    </div>
+                    <input type="range" id="sliderDetune" min="-15" max="15" step="0.5" value="0" class="w-full">
+                    <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5">
+                        <span>-15 kHz</span>
+                        <button id="btnResetTune" class="text-cyan-400 hover:underline">Centra Risonanza</button>
+                        <span>+15 kHz</span>
+                    </div>
+                </div>
+                <div class="mt-auto pt-2.5 border-t border-slate-800/80">
+                    <label class="block text-[11px] text-slate-400 mb-1">Sala Sperimentale LNS:</label>
+                    <select id="hallSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-300 font-medium">
+                        <option value="CHIMERA">CHIMERA</option>
+                        <option value="MAGNEX">MAGNEX</option>
+                        <option value="CATANA">CATANA</option>
+                        <option value="FRIBS">FRIBS</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const AMU_MEV = 931.494, R_EXT_M = 0.87, KB_CONST = 800.0, KF_CONST = 200.0;
+        const BEAMS_DB = {
+            H2:    { Z: 1,  A: 2.014,   q: 1,  qTandemIn: 1, defaultB: 2.40, defaultH: 1 },
+            C12:   { Z: 6,  A: 12.000,  q: 4,  qTandemIn: 2, defaultB: 3.30, defaultH: 2 },
+            O16:   { Z: 8,  A: 15.995,  q: 6,  qTandemIn: 2, defaultB: 3.45, defaultH: 2 },
+            Ne20:  { Z: 10, A: 19.992,  q: 7,  qTandemIn: 3, defaultB: 3.65, defaultH: 2 },
+            Ca40:  { Z: 20, A: 39.963,  q: 12, qTandemIn: 4, defaultB: 4.10, defaultH: 2 },
+            Ni58:  { Z: 28, A: 57.935,  q: 15, qTandemIn: 5, defaultB: 4.35, defaultH: 3 },
+            Au197: { Z: 79, A: 196.967, q: 27, qTandemIn: 8, defaultB: 4.65, defaultH: 4 }
+        };
+
+        let nextParticleId = 1;
+        const state = {
+            beamKey: 'O16', injectionMode: 'axial', B0: 3.45, vDee: 85, harmonic: 2, detuneKHz: 0.0,
+            hall: 'CHIMERA', autoPulse: false, paused: false, simSpeed: 1.0, rfPhase: 0, pulseTimer: 0,
+            particles: [], stripperSparks: [], trackedParticleId: null,
+            fcMHz: 17.1, fRfMHz: 34.2, eExtPerU: 45.0, eExtTotal: 720.0, kbUsed: 512.0, kfUsed: 120.0,
+            betaExt: 0.30, gammaExt: 1.048, gainPerTurnMeV: 1.85, estTurns: 380, deflKVcm: 68.0
+        };
+
+        const cycloCanvas = document.getElementById('cyclotronCanvas');
+        const ctx = cycloCanvas.getContext('2d');
+        const profileCanvas = document.getElementById('radialProfileCanvas');
+        const pCtx = profileCanvas.getContext('2d');
+
+        function computeCyclotronPhysics() {
+            const b = BEAMS_DB[state.beamKey];
+            const massMeV = b.A * AMU_MEV;
+            const fcMHz = 15.245 * (b.q / b.A) * state.B0;
+            const fRfIdealMHz = state.harmonic * fcMHz;
+            const fRfActualMHz = fRfIdealMHz + (state.detuneKHz / 1000.0);
+
+            const pcExtMeV = 299.792458 * b.q * state.B0 * R_EXT_M;
+            const eExtTotal = Math.sqrt(pcExtMeV * pcExtMeV + massMeV * massMeV) - massMeV;
+            const eExtPerU = eExtTotal / b.A;
+            const kbUsed = eExtPerU * Math.pow(b.A / b.q, 2);
+            const kfUsed = kbUsed * (b.q / b.Z) * 0.45;
+
+            const gammaExt = 1 + eExtTotal / massMeV;
+            const betaExt = Math.sqrt(Math.max(0, 1 - 1 / (gammaExt * gammaExt)));
+
+            const alphaDeeRad = (42 * Math.PI) / 180;
+            const harmonicMatch = Math.max(0.15, Math.cos((state.harmonic - b.defaultH) * 0.55));
+            const transitFactor = Math.max(0.25, Math.sin(state.harmonic * alphaDeeRad * 0.5)) * harmonicMatch;
+            const gainPerTurnMeV = 6 * b.q * (state.vDee / 1000.0) * transitFactor;
+
+            Object.assign(state, {
+                fcMHz, fRfMHz: fRfActualMHz, eExtPerU, eExtTotal, kbUsed, kfUsed,
+                betaExt, gammaExt, gainPerTurnMeV,
+                estTurns: Math.max(25, Math.round(eExtTotal / Math.max(0.05, gainPerTurnMeV))),
+                deflKVcm: Math.min(110, Math.max(35, (eExtPerU / b.q) * 9.2))
+            });
+            updateUI();
+        }
+
+        function updateUI() {
+            const b = BEAMS_DB[state.beamKey];
+            document.getElementById('valB0').textContent = state.B0.toFixed(2);
+            document.getElementById('valVDee').textContent = state.vDee;
+            document.getElementById('valDetune').textContent = state.detuneKHz === 0
+                ? '0.0 kHz (Isocrono)'
+                : `${state.detuneKHz > 0 ? '+' : ''}${state.detuneKHz.toFixed(1)} kHz`;
+            document.getElementById('tandemInQ').textContent = `+${b.qTandemIn}`;
+            document.getElementById('tandemOutQ').textContent = `+${b.q}`;
+            document.getElementById('telFreqRF').textContent = state.fRfMHz.toFixed(2);
+            document.getElementById('telHarmonic').textContent = state.harmonic;
+            document.getElementById('telFreqC').textContent = state.fcMHz.toFixed(2);
+            document.getElementById('telB0').textContent = state.B0.toFixed(2);
+            document.getElementById('telGainTurn').textContent = state.gainPerTurnMeV.toFixed(2);
+            document.getElementById('telEnergyPerU').textContent = state.eExtPerU.toFixed(1);
+            document.getElementById('telTotalEnergy').textContent = Math.round(state.eExtTotal);
+            document.getElementById('telKbUsed').textContent = Math.round(state.kbUsed);
+            document.getElementById('telBetaExt').textContent = `${(state.betaExt * 100).toFixed(1)}% c`;
+            document.getElementById('telTurnsEst').textContent = `~${state.estTurns}`;
+            document.getElementById('telGammaExt').textContent = state.gammaExt.toFixed(3);
+            document.getElementById('telDeflKV').textContent = `${Math.round(state.deflKVcm)} kV/cm`;
+
+            const badge = document.getElementById('statusBadge');
+            if (state.kbUsed > KB_CONST) {
+                badge.textContent = `Attenzione: Kb (${Math.round(state.kbUsed)}) > 800 MeV`;
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono bg-rose-950 text-rose-300 border border-rose-700';
+            } else if (state.kfUsed > KF_CONST) {
+                badge.textContent = `Limite Kf (${Math.round(state.kfUsed)} MeV) vicino al bordo`;
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono bg-amber-950 text-amber-300 border border-amber-700';
+            } else if (state.fRfMHz < 15.0 || state.fRfMHz > 48.0) {
+                badge.textContent = `Fuori banda RF (${state.fRfMHz.toFixed(1)} MHz)`;
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono bg-amber-950 text-amber-300 border border-amber-700';
+            } else if (Math.abs(state.detuneKHz) > 3.5) {
+                badge.textContent = `Slittamento fase RF (${state.detuneKHz > 0 ? '+' : ''}${state.detuneKHz} kHz)`;
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono bg-amber-950 text-amber-300 border border-amber-700';
+            } else {
+                badge.textContent = 'Condizione di Isocronismo: OK';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono bg-emerald-950 text-emerald-300 border border-emerald-700/60';
+            }
+            drawRadialProfileChart(null);
+        }
+
+        function injectParticle() {
+            const id = nextParticleId++;
+            const p = state.injectionMode === 'radial'
+                ? { id, mode: 'radial_in', rNorm: 1.05, theta: -0.35, phaseError: 0, turns: 0, ePerU: 4.5, trail: [], extracted: false, extProgress: 0 }
+                : { id, mode: 'accelerating', rNorm: 0.06, theta: 0, phaseError: 0, turns: 0, ePerU: 0.02, trail: [], extracted: false, extProgress: 0 };
+            state.particles.push(p);
+            if (!state.trackedParticleId || !state.particles.some(item => item.id === state.trackedParticleId)) {
+                state.trackedParticleId = id;
+            }
+        }
+
+        function spawnStripperSparks(x, y) {
+            for (let i = 0; i < 16; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 30 + Math.random() * 70;
+                state.stripperSparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1.0 });
+            }
+        }
+
+        function drawCyclotron() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = cycloCanvas.parentElement.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            const tw = Math.floor(rect.width * dpr), th = Math.floor(rect.height * dpr);
+            if (cycloCanvas.width !== tw || cycloCanvas.height !== th) { cycloCanvas.width = tw; cycloCanvas.height = th; }
+
+            const w = rect.width, h = rect.height;
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            ctx.fillStyle = '#060a12';
+            ctx.fillRect(0, 0, w, h);
+
+            const cx = w * 0.46, cy = h * 0.50;
+            const maxR = Math.min(w * 0.37, h * 0.42);
+            const rExtPx = maxR * 0.88;
+            const spiralTwist = 0.85;
+
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+            ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.arc(cx, cy, maxR * 1.02, 0, Math.PI * 2); ctx.stroke();
+
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy, rExtPx, 0, Math.PI * 2); ctx.stroke();
+
+            for (let k = 0; k < 3; k++) {
+                const baseAngle = (k * 2 * Math.PI) / 3;
+                ctx.beginPath();
+                const steps = 24, hillHalfWidth = 0.46;
+                for (let i = 0; i <= steps; i++) {
+                    const f = i / steps, r = 0.08 * rExtPx + f * (rExtPx * 0.92), ang = baseAngle + f * spiralTwist - hillHalfWidth;
+                    const px = cx + r * Math.cos(ang), py = cy + r * Math.sin(ang);
+                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                for (let i = steps; i >= 0; i--) {
+                    const f = i / steps, r = 0.08 * rExtPx + f * (rExtPx * 0.92), ang = baseAngle + f * spiralTwist + hillHalfWidth;
+                    ctx.lineTo(cx + r * Math.cos(ang), cy + r * Math.sin(ang));
+                }
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(79, 70, 229, 0.22)'; ctx.fill();
+                ctx.strokeStyle = 'rgba(129, 140, 248, 0.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+                const deePhase = Math.sin(state.rfPhase + (k * 2 * Math.PI) / 3);
+                const deeBase = baseAngle + Math.PI / 3, deeHalfWidth = 0.36;
+                ctx.beginPath();
+                for (let i = 0; i <= steps; i++) {
+                    const f = i / steps, r = 0.10 * rExtPx + f * (rExtPx * 0.86), ang = deeBase + f * spiralTwist - deeHalfWidth;
+                    const px = cx + r * Math.cos(ang), py = cy + r * Math.sin(ang);
+                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                for (let i = steps; i >= 0; i--) {
+                    const f = i / steps, r = 0.10 * rExtPx + f * (rExtPx * 0.86), ang = deeBase + f * spiralTwist + deeHalfWidth;
+                    ctx.lineTo(cx + r * Math.cos(ang), cy + r * Math.sin(ang));
+                }
+                ctx.closePath();
+                ctx.fillStyle = deePhase >= 0 ? `rgba(251, 191, 36, ${0.08 + 0.18 * deePhase})` : `rgba(56, 189, 248, ${0.08 + 0.18 * Math.abs(deePhase)})`;
+                ctx.strokeStyle = deePhase >= 0 ? `rgba(251, 191, 36, ${0.45 + 0.5 * deePhase})` : `rgba(56, 189, 248, ${0.45 + 0.5 * Math.abs(deePhase)})`;
+                ctx.fill(); ctx.stroke();
+            }
+
+            const rStripPx = rExtPx * 0.24, stripAng = 0.35;
+            const stripX = cx + rStripPx * Math.cos(stripAng), stripY = cy + rStripPx * Math.sin(stripAng);
+            if (state.injectionMode === 'radial') {
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath(); ctx.arc(stripX, stripY, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fda4af'; ctx.font = '600 10px Inter'; ctx.textAlign = 'left';
+                const labelX = Math.min(w - 92, stripX + 12);
+                ctx.fillText('Stripper', labelX, stripY + 4);
+            }
+
+            const extStartAng = -0.25;
+            const beamExitX0 = cx + (rExtPx + 4) * Math.cos(extStartAng + 0.55);
+            const beamExitY0 = cy + (rExtPx + 4) * Math.sin(extStartAng + 0.55);
+            const beamExitX1 = w - 18, beamExitY1 = beamExitY0 + 38;
+            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(cx, cy, rExtPx + 4, extStartAng, extStartAng + 0.55); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(beamExitX0, beamExitY0); ctx.lineTo(beamExitX1, beamExitY1); ctx.stroke();
+
+            for (const spk of state.stripperSparks) {
+                ctx.fillStyle = `rgba(251, 191, 36, ${spk.life})`;
+                ctx.beginPath(); ctx.arc(spk.x, spk.y, 2, 0, Math.PI * 2); ctx.fill();
+            }
+
+            let trackedParticle = null;
+            for (const p of state.particles) {
+                if (p.id === state.trackedParticleId) trackedParticle = p;
+                if (p.trail.length > 1) {
+                    ctx.beginPath();
+                    p.trail.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+                    ctx.strokeStyle = p.extracted ? 'rgba(16, 185, 129, 0.85)' : 'rgba(34, 211, 238, 0.55)';
+                    ctx.lineWidth = 2.2; ctx.stroke();
+                }
+                const px = p.extracted ? beamExitX0 + p.extProgress * (beamExitX1 - beamExitX0) : cx + p.rNorm * rExtPx * Math.cos(p.theta);
+                const py = p.extracted ? beamExitY0 + p.extProgress * (beamExitY1 - beamExitY0) : cy + p.rNorm * rExtPx * Math.sin(p.theta);
+                ctx.fillStyle = p.extracted ? '#34d399' : '#22d3ee';
+                ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+            }
+            if (!trackedParticle && state.particles.length > 0) {
+                trackedParticle = state.particles[state.particles.length - 1];
+                state.trackedParticleId = trackedParticle.id;
+            }
+
+            ctx.textAlign = 'right'; ctx.fillStyle = '#34d399'; ctx.font = '600 11px Inter';
+            ctx.fillText('→ Sala ' + state.hall, w - 16, beamExitY1 + 18);
+            ctx.restore();
+
+            if (trackedParticle) {
+                document.getElementById('telLiveTurn').textContent = Math.floor(trackedParticle.turns);
+                document.getElementById('telLiveEPerU').textContent = trackedParticle.ePerU.toFixed(2);
+                document.getElementById('telLiveR').textContent = (Math.min(1, trackedParticle.rNorm) * R_EXT_M).toFixed(2);
+                document.getElementById('telLivePhase').textContent = `${Math.round((trackedParticle.phaseError * 180) / Math.PI)}°`;
+                const stageEl = document.getElementById('telLiveStage');
+                stageEl.textContent = trackedParticle.extracted ? `Estratto verso ${state.hall}` : (trackedParticle.mode === 'radial_in' ? 'Verso Stripper' : 'Accelerazione isocrona');
+                drawRadialProfileChart(trackedParticle);
+            }
+        }
+
+        function drawRadialProfileChart(activeParticle) {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = profileCanvas.parentElement.getBoundingClientRect();
+            if (rect.width === 0) return;
+            const tw = Math.floor(rect.width * dpr), th = Math.floor(rect.height * dpr);
+            if (profileCanvas.width !== tw || profileCanvas.height !== th) { profileCanvas.width = tw; profileCanvas.height = th; }
+            const w = rect.width, h = rect.height, padL = 46, padR = 46, padT = 12, padB = 20;
+            const plotW = w - padL - padR, plotH = h - padT - padB;
+            pCtx.save(); pCtx.scale(dpr, dpr);
+            pCtx.fillStyle = '#070d19'; pCtx.fillRect(0, 0, w, h);
+
+            pCtx.strokeStyle = '#10b981'; pCtx.lineWidth = 2.2; pCtx.beginPath();
+            for (let i = 0; i <= 40; i++) {
+                const f = i / 40, x = padL + f * plotW, y = padT + plotH - (f * f) * plotH;
+                i === 0 ? pCtx.moveTo(x, y) : pCtx.lineTo(x, y);
+            }
+            pCtx.stroke();
+
+            pCtx.strokeStyle = '#22d3ee'; pCtx.lineWidth = 2; pCtx.setLineDash([4, 3]); pCtx.beginPath();
+            for (let i = 0; i <= 40; i++) {
+                const f = i / 40, gammaR = 1 + (state.gammaExt - 1) * (f * f);
+                const normB = 0.35 + ((gammaR - 1) / Math.max(0.01, state.gammaExt - 1)) * 0.55;
+                const x = padL + f * plotW, y = padT + plotH - normB * plotH;
+                i === 0 ? pCtx.moveTo(x, y) : pCtx.lineTo(x, y);
+            }
+            pCtx.stroke(); pCtx.setLineDash([]);
+
+            if (activeParticle && !activeParticle.extracted) {
+                const f = Math.min(1, activeParticle.rNorm);
+                pCtx.fillStyle = '#fbbf24'; pCtx.beginPath();
+                pCtx.arc(padL + f * plotW, padT + plotH - (f * f) * plotH, 4, 0, Math.PI * 2); pCtx.fill();
+            }
+            pCtx.restore();
+        }
+
+        let lastTime = performance.now();
+        function animate(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+            if (!state.paused) {
+                const effDt = dt * state.simSpeed;
+                state.rfPhase += effDt * (8 + state.fRfMHz * 0.25);
+                if (state.autoPulse && (state.pulseTimer += effDt) >= 1.35) { state.pulseTimer = 0; injectParticle(); }
+
+                const rect = cycloCanvas.parentElement.getBoundingClientRect();
+                const cx = rect.width * 0.46, cy = rect.height * 0.50;
+                const rExtPx = Math.min(rect.width * 0.37, rect.height * 0.42) * 0.88;
+                const omegaVisual = 6.2 + (state.B0 - 2.2) * 1.1;
+
+                for (let i = state.particles.length - 1; i >= 0; i--) {
+                    const p = state.particles[i];
+                    if (p.mode === 'radial_in') {
+                        p.rNorm -= effDt * 0.55; p.theta += effDt * 0.45;
+                        const rPx = p.rNorm * rExtPx;
+                        p.trail.push({ x: cx + rPx * Math.cos(p.theta), y: cy + rPx * Math.sin(p.theta) });
+                        if (p.trail.length > 35) p.trail.shift();
+                        if (p.rNorm <= 0.24) {
+                            p.rNorm = 0.24; p.mode = 'accelerating'; p.phaseError = 0;
+                            spawnStripperSparks(cx + rPx * Math.cos(p.theta), cy + rPx * Math.sin(p.theta));
+                        }
+                        continue;
+                    }
+                    if (!p.extracted) {
+                        const dTheta = omegaVisual * effDt;
+                        p.theta += dTheta; p.turns += dTheta / (2 * Math.PI);
+                        p.phaseError += (state.detuneKHz * 0.045) * effDt;
+                        const dr = ((0.042 * (state.vDee / 85) * (state.gainPerTurnMeV / 1.5)) * Math.cos(p.phaseError) / Math.max(0.16, p.rNorm)) * effDt;
+                        p.rNorm = Math.max(0.05, p.rNorm + dr);
+                        p.ePerU = state.eExtPerU * (p.rNorm * p.rNorm);
+                        const rPx = p.rNorm * rExtPx;
+                        p.trail.push({ x: cx + rPx * Math.cos(p.theta), y: cy + rPx * Math.sin(p.theta) });
+                        if (p.trail.length > 140) p.trail.shift();
+                        if (p.rNorm >= 1.0) { p.extracted = true; p.extProgress = 0; p.ePerU = state.eExtPerU; }
+                    } else {
+                        p.extProgress += effDt * 1.1;
+                        const extStartAng = -0.25;
+                        const beamExitX0 = cx + (rExtPx + 4) * Math.cos(extStartAng + 0.55);
+                        const beamExitY0 = cy + (rExtPx + 4) * Math.sin(extStartAng + 0.55);
+                        p.trail.push({ x: beamExitX0 + p.extProgress * (rect.width - 18 - beamExitX0), y: beamExitY0 + p.extProgress * 38 });
+                        if (p.trail.length > 60) p.trail.shift();
+                        if (p.extProgress >= 1.0) state.particles.splice(i, 1);
+                    }
+                }
+                for (let i = state.stripperSparks.length - 1; i >= 0; i--) {
+                    const s = state.stripperSparks[i];
+                    s.x += s.vx * effDt; s.y += s.vy * effDt; s.life -= effDt * 1.6;
+                    if (s.life <= 0) state.stripperSparks.splice(i, 1);
+                }
+            }
+            drawCyclotron();
+            requestAnimationFrame(animate);
+        }
+
+        function resetBeamState() {
+            state.particles = [];
+            state.trackedParticleId = null;
+            computeCyclotronPhysics();
+            injectParticle();
+        }
+
+        document.getElementById('beamSelect').addEventListener('change', (e) => {
+            state.beamKey = e.target.value;
+            state.B0 = BEAMS_DB[state.beamKey].defaultB;
+            state.harmonic = BEAMS_DB[state.beamKey].defaultH;
+            document.getElementById('sliderB0').value = state.B0;
+            document.querySelectorAll('.harm-btn').forEach(btn => {
+                btn.className = parseInt(btn.dataset.h, 10) === state.harmonic
+                    ? 'harm-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-amber-500/20 border border-amber-400 text-amber-300'
+                    : 'harm-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-slate-950 border border-slate-800 text-slate-400';
+            });
+            resetBeamState();
+        });
+        document.getElementById('injAxialBtn').addEventListener('click', () => { state.injectionMode = 'axial'; document.getElementById('tandemStripperInfo').classList.add('hidden'); resetBeamState(); });
+        document.getElementById('injRadialBtn').addEventListener('click', () => { state.injectionMode = 'radial'; document.getElementById('tandemStripperInfo').classList.remove('hidden'); resetBeamState(); });
+        document.getElementById('sliderB0').addEventListener('input', (e) => { state.B0 = parseFloat(e.target.value); computeCyclotronPhysics(); });
+        document.getElementById('sliderVDee').addEventListener('input', (e) => { state.vDee = parseInt(e.target.value, 10); computeCyclotronPhysics(); });
+        document.querySelectorAll('.harm-btn').forEach(btn => btn.addEventListener('click', () => {
+            state.harmonic = parseInt(btn.dataset.h, 10);
+            document.querySelectorAll('.harm-btn').forEach(b => b.className = parseInt(b.dataset.h, 10) === state.harmonic
+                ? 'harm-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-amber-500/20 border border-amber-400 text-amber-300'
+                : 'harm-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-slate-950 border border-slate-800 text-slate-400');
+            computeCyclotronPhysics();
+        }));
+        document.getElementById('sliderDetune').addEventListener('input', (e) => { state.detuneKHz = parseFloat(e.target.value); computeCyclotronPhysics(); });
+        document.getElementById('btnResetTune').addEventListener('click', () => { state.detuneKHz = 0; document.getElementById('sliderDetune').value = 0; computeCyclotronPhysics(); });
+        document.getElementById('hallSelect').addEventListener('change', (e) => { state.hall = e.target.value; });
+        document.getElementById('btnInjectIon').addEventListener('click', () => { state.paused = false; document.getElementById('btnPause').textContent = 'Pausa'; injectParticle(); });
+        document.getElementById('btnAutoPulse').addEventListener('click', () => { state.autoPulse = !state.autoPulse; document.getElementById('pulseIndicator').className = state.autoPulse ? 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse' : 'w-2 h-2 rounded-full bg-slate-500'; if (state.autoPulse) injectParticle(); });
+        document.getElementById('btnPause').addEventListener('click', (e) => { state.paused = !state.paused; e.target.textContent = state.paused ? 'Riprendi' : 'Pausa'; });
+        document.getElementById('simSpeed').addEventListener('change', (e) => { state.simSpeed = parseFloat(e.target.value); });
+        window.addEventListener('resize', () => { drawCyclotron(); drawRadialProfileChart(null); });
+        window.onload = () => { computeCyclotronPhysics(); injectParticle(); requestAnimationFrame(animate); };
+    </script>
+</body>
+</html>
