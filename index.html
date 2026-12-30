@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio di Simulazioni di Fisica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --panel-2: #131d33;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #0f1c33 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 16px; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.15rem); font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .badge {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--accent-soft); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35);
+    }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      margin-bottom: 20px;
+    }
+    .search {
+      flex: 1 1 240px; min-width: 200px;
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 10px 14px; font-size: 0.92rem; outline: none;
+    }
+    .search:focus { border-color: var(--accent); }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 10px; padding: 9px 13px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--accent-soft); border-color: var(--accent); color: #e0f2fe;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%);
+      border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      display: flex; flex-direction: column; gap: 10px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: rgba(56, 189, 248, 0.55); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .num {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700;
+      color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 8px;
+    }
+    .tag {
+      font-size: 0.74rem; color: var(--muted); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 999px;
+    }
+    .card h2 { margin: 2px 0 0; font-size: 1.06rem; line-height: 1.3; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; flex: 1; }
+    .card-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .path {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #64748b;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .open-btn {
+      text-decoration: none; background: #0284c7; color: #fff;
+      font-size: 0.84rem; font-weight: 600; padding: 7px 12px; border-radius: 10px;
+      white-space: nowrap;
+    }
+    .open-btn:hover { background: #0369a1; }
+    .patched { color: var(--ok); font-size: 0.74rem; font-weight: 600; }
+    .empty {
+      grid-column: 1 / -1; text-align: center; padding: 40px 16px;
+      color: var(--muted); border: 1px dashed var(--border); border-radius: 16px;
+    }
+    footer {
+      margin-top: 32px; color: var(--muted); font-size: 0.82rem;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Laboratorio di Simulazioni di Fisica</h1>
+        <p class="subtitle">Raccolta interattiva HTML5/Canvas &amp; WebGL per elettromagnetismo, fisica nucleare e acceleratori.</p>
+      </div>
+      <span class="badge">9 simulazioni · GitHub Pages</span>
+    </header>
+
+    <div class="toolbar">
+      <input id="searchInput" class="search" type="search" placeholder="Cerca per titolo, concetto o cartella..." aria-label="Cerca simulazione" />
+      <div class="filters" role="tablist" aria-label="Filtra per area">
+        <button type="button" class="filter-btn active" data-cat="all">Tutte</button>
+        <button type="button" class="filter-btn" data-cat="em">Elettromagnetismo</button>
+        <button type="button" class="filter-btn" data-cat="acc">Acceleratori &amp; Nucleare</button>
+        <button type="button" class="filter-btn" data-cat="geo">Geofisica &amp; Fenomeni</button>
+      </div>
+    </div>
+
+    <main id="grid" class="grid"></main>
+
+    <footer>
+      <span>Struttura attesa: una cartella per simulazione con il relativo <code>index.html</code>.</span>
+      <a href="README.md">Documentazione (README.md)</a>
+    </footer>
+  </div>
+
+  <script>
+    const SIMS = [
+      { n: '01', title: 'Teorema di Earnshaw — Cariche', cat: 'em', catLabel: 'Elettromagnetismo', dir: '01-earnshaw-cariche/index.html', desc: 'Equilibrio elettrostatico di configurazioni di cariche puntiformi con mappa potenziale e grafico.' },
+      { n: '02', title: 'Teorema di Earnshaw — Conduttore', cat: 'em', catLabel: 'Elettromagnetismo', dir: '02-earnshaw-conduttore/index.html', desc: 'Interazione carica-conduttore su diverse geometrie, posizione di equilibrio e heatmap.' },
+      { n: '03', title: 'Forza di Lorentz 3D', cat: 'em', catLabel: 'Elettromagnetismo', dir: '03-lorentz-3d/index.html', desc: 'Integrazione RK4 in campi E e B tridimensionali con camera interattiva.' },
+      { n: '04', title: 'Moto su Campo Inclinato & Aurora Polare', cat: 'geo', catLabel: 'Geofisica & Fenomeni', dir: '04-aurora-campo-inclinato/index.html', desc: 'Dinamica tipo Boris, frenamento atmosferico, cortine aurorali e telemetria.' },
+      { n: '05', title: 'Formazione del Fulmine', cat: 'geo', catLabel: 'Geofisica & Fenomeni', dir: '05-fulmine/index.html', desc: 'Scarica atmosferica in 6 fasi interattive con slow-motion e reset per fase.' },
+      { n: '06', title: 'Tandem Van de Graaff — INFN-LNS', cat: 'acc', catLabel: 'Acceleratori & Nucleare', dir: '06-tandem-van-de-graaff/index.html', desc: 'Sorgente SNICS, stripper manuale/Monte Carlo e profilo energetico.' },
+      { n: '07', title: 'Ciclotrone Superconduttore K800 — INFN-LNS', cat: 'acc', catLabel: 'Acceleratori & Nucleare', dir: '07-ciclotrone-k800/index.html', desc: 'Iniezione, armoniche, detuning e andamento radiale.' },
+      { n: '08', title: 'Large Hadron Collider (LHC) — CERN', cat: 'acc', catLabel: 'Acceleratori & Nucleare', dir: '08-lhc-cern/index.html', desc: 'Anello 26.7 km, fasci p-p e Pb-Pb, telemetria e event display dei 4 esperimenti.', patched: true },
+      { n: '09', title: 'Induzione Elettromagnetica & Regola del Flusso', cat: 'em', catLabel: 'Elettromagnetismo', dir: '09-induzione-flusso/index.html', desc: 'Anello di Faraday, magnete in movimento e spira rotante con grafici Φ_B(t) e ε_ind(t).', patched: true }
+    ];
+
+    const grid = document.getElementById('grid');
+    const searchInput = document.getElementById('searchInput');
+    let activeCat = 'all';
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = SIMS.filter(s => {
+        const matchCat = activeCat === 'all' || s.cat === activeCat;
+        const matchQ = !q || `${s.n} ${s.title} ${s.desc} ${s.dir}`.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="empty">Nessuna simulazione corrisponde ai filtri selezionati.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(s => `
+        <article class="card">
+          <div class="card-top">
+            <span class="num">#${s.n}</span>
+            <span class="tag">${s.catLabel}</span>
+          </div>
+          <h2>${s.title}</h2>
+          <p>${s.desc}</p>
+          <div class="card-foot">
+            <span class="path">${s.dir}${s.patched ? ' · <span class="patched">aggiornata</span>' : ''}</span>
+            <a class="open-btn" href="${s.dir}">Apri</a>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCat = btn.dataset.cat;
+        render();
+      });
+    });
+
+    searchInput.addEventListener('input', render);
+    render();
+  </script>
+</body>
+</html>
